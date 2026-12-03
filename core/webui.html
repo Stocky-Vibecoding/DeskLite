@@ -1003,11 +1003,112 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 .mod-view-settings { display: none; }
 .mod-settings-open .mod-view-main { display: none !important; }
 .mod-settings-open .mod-view-settings { display: block !important; }
-.btn-gear {
-  display: inline-flex; align-items: center; gap: 6px;
-}
-.btn-gear svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+.btn-gear { display: inline-flex; align-items: center; gap: 6px; }
+.btn-gear svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; flex-shrink: 0; }
 .btn-gear.active { background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.45); color: var(--accent); }
+
+/* Missing Module Component Styles (Hero, VU, Progress, Profiles, Apps, Gallery, Modals) */
+.hero {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px;
+  overflow: hidden;
+}
+.hero-left {
+  display: flex !important; align-items: center; gap: 14px;
+  position: relative; z-index: 1; flex: 1; min-width: 0;
+}
+.hero-left > div:last-child { min-width: 0; flex: 1; }
+.hero-ico {
+  width: 42px; height: 42px; min-width: 42px; border-radius: 12px; flex-shrink: 0;
+  background: var(--accent-dim); border: 1px solid rgba(var(--accent-rgb),0.32);
+  display: flex; align-items: center; justify-content: center; color: var(--accent);
+}
+.hero-ico svg { width: 20px; height: 20px; stroke: currentColor; stroke-width: 1.9; fill: none; stroke-linecap: round; stroke-linejoin: round; display: block; }
+.hero.state-rose .hero-ico { background: rgba(251,113,133,0.14); border-color: rgba(251,113,133,0.38); color: var(--rose); }
+.hero-title { font-size: 15.5px; font-weight: 650; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-desc { font-size: 12px; color: var(--text-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hero-pill {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700; letter-spacing: 0.05em;
+  padding: 4px 9px; border-radius: 7px; white-space: nowrap;
+  background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text-2);
+}
+
+/* Voice VU Meter */
+.vu-bar { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.06); overflow: hidden; border: 1px solid var(--border); }
+.vu-fill { height: 100%; width: 0%; border-radius: 99px; background: linear-gradient(90deg, var(--accent), #4ade80); transition: width 0.06s linear; }
+.vu-fill.music { background: linear-gradient(90deg, #fb7185, #f472b6); }
+
+/* Progress Bars (Android / AIO Flash) */
+.progress-wrap { display: none; flex-direction: column; gap: 6px; padding: 10px 12px; border-radius: 10px; background: rgba(255,255,255,0.03); border: 1px solid var(--border); }
+.progress-wrap.show { display: flex; }
+.progress-meta { display: flex; align-items: center; justify-content: space-between; font-size: 12px; color: var(--text-2); }
+.progress-track { height: 7px; border-radius: 99px; background: rgba(255,255,255,0.07); overflow: hidden; }
+.progress-fill { height: 100%; border-radius: 99px; background: var(--accent); transition: width 0.2s ease; }
+
+/* Android App List Items */
+.app-list { display: flex; flex-direction: column; gap: 6px; }
+.app-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 9px 12px; border-radius: 10px;
+  background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+  transition: border-color 0.14s, background 0.14s;
+}
+.app-item:hover { background: rgba(255,255,255,0.045); border-color: var(--border-strong); }
+.app-ico {
+  width: 34px; height: 34px; border-radius: 9px; flex-shrink: 0;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--border);
+  display: flex; align-items: center; justify-content: center; color: var(--text-2); overflow: hidden;
+}
+.app-ico svg { width: 17px; height: 17px; stroke: currentColor; stroke-width: 1.8; fill: none; }
+.app-info { flex: 1; min-width: 0; }
+.app-name { font-size: 13px; font-weight: 600; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-pkg { font-family: var(--font-mono); font-size: 11px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+
+/* LSFG Profiles & Filter Chips */
+.chips { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.chip {
+  height: 26px; padding: 0 11px; border-radius: 99px; font-size: 11.5px; font-weight: 550;
+  background: rgba(255,255,255,0.04); border: 1px solid var(--border); color: var(--text-2);
+  cursor: pointer; transition: all 0.14s;
+}
+.chip:hover { background: rgba(255,255,255,0.08); color: var(--text-1); }
+.chip.active { background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.45); color: var(--accent); }
+.profile-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; }
+.pcard {
+  display: flex; flex-direction: column; gap: 8px; padding: 12px 13px; border-radius: 12px;
+  background: rgba(255,255,255,0.025); border: 1px solid var(--border);
+  transition: border-color 0.14s, background 0.14s;
+}
+.pcard:hover { background: rgba(255,255,255,0.045); border-color: var(--border-strong); }
+.pcard-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.pcard-name { font-size: 13px; font-weight: 650; color: var(--text-1); }
+.pcard-tag { font-size: 11px; color: var(--text-3); margin-top: 1px; }
+.pcard-badge {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700; padding: 2px 7px;
+  border-radius: 6px; background: var(--accent-dim); color: var(--accent); white-space: nowrap;
+}
+.pcard-specs { font-size: 11.5px; color: var(--text-2); }
+.pcard-foot { display: flex; align-items: center; gap: 6px; margin-top: auto; }
+
+/* VPN Server List Items */
+.srv-name { font-size: 13px; font-weight: 600; color: var(--text-1); }
+.srv-ping {
+  font-family: var(--font-mono); font-size: 11px; font-weight: 650; padding: 2px 8px;
+  border-radius: 6px; background: rgba(255,255,255,0.06); color: var(--text-2);
+}
+.srv-ping.fast { background: rgba(34,197,94,0.16); color: #4ade80; }
+.srv-ping.mid { background: rgba(251,191,36,0.16); color: #fcd34d; }
+
+/* AIO Screen Theme Gallery */
+.gallery-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.gcard {
+  border-radius: 10px; overflow: hidden; cursor: pointer;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+  transition: transform 0.14s, border-color 0.14s;
+}
+.gcard:hover { transform: translateY(-2px); border-color: var(--accent); }
+.gcard img { width: 100%; height: 110px; object-fit: cover; display: block; background: #07090d; }
+.gcard-cap { padding: 7px 9px; font-size: 11.5px; font-weight: 600; color: var(--text-1); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
 /* Sidebar Module Groups & Editor */
 .nav-head-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 4px; }
