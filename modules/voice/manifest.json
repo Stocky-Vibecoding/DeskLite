@@ -1,0 +1,13 @@
+{
+  "id": "voice",
+  "name": "Голосовой чат",
+  "version": "2.0.0",
+  "minCoreVersion": "2.0.0",
+  "tabOrder": 20,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Bluetooth-маршрутизация звука телефона, микрофона и VB-Cable в голосовой чат",
+  "iconSvg": "<path d=\"M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

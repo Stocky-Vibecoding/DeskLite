@@ -1,0 +1,100 @@
+name: Build DeskLite Core & Free Modules
+
+on:
+  push:
+    branches: [ main ]
+    paths-ignore:
+      - 'registry.json'
+      - 'README.md'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Compile DeskLite.exe Core & Free Modules
+        shell: pwsh
+        run: |
+          $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
+          $winmd = "C:\Windows\System32\WinMetadata"
+          $core = "$PWD\core"
+          $wvDir = "$core\assets\webview2"
+          New-Item -ItemType Directory -Force -Path "$PWD\dist\releases" | Out-Null
+
+          $csFiles = Get-ChildItem $core -Filter "*.cs" -Recurse | ForEach-Object { $_.FullName }
+          $coreArgs = @(
+            "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
+            "/out:$PWD\dist\releases\DeskLite.exe",
+            "/win32manifest:$core\app.manifest",
+            "/win32icon:$core\assets\DeskLite.ico",
+            "/r:System.dll", "/r:System.Core.dll", "/r:System.Xml.dll", "/r:System.Drawing.dll",
+            "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll",
+            "/r:System.Web.Extensions.dll",
+            "/r:$wvDir\Microsoft.Web.WebView2.Core.dll", "/r:$wvDir\Microsoft.Web.WebView2.WinForms.dll",
+            "/res:$wvDir\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll",
+            "/res:$wvDir\Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll",
+            "/res:$wvDir\WebView2Loader.dll,WebView2Loader.dll",
+            "/res:$core\webui.html,webui.html"
+          ) + $csFiles
+          & $csc @coreArgs
+          if ($LASTEXITCODE -ne 0) { exit 1 }
+
+          $winrtRefs = @(
+            "/r:System.Runtime.dll", "/r:System.Runtime.WindowsRuntime.dll", "/r:System.Runtime.InteropServices.WindowsRuntime.dll",
+            "/r:$winmd\Windows.Foundation.winmd", "/r:$winmd\Windows.Devices.winmd", "/r:$winmd\Windows.Media.winmd"
+          )
+
+          $entries = @()
+          foreach ($dir in Get-ChildItem "$PWD\modules" -Directory) {
+            $mid = $dir.Name
+            $st = "$PWD\dist\stage\$mid"
+            New-Item -ItemType Directory -Force -Path $st | Out-Null
+            $modCs = Get-ChildItem $dir.FullName -Filter "*.cs" | ForEach-Object { $_.FullName }
+            $extra = if ($mid -in @("style","voice")) { $winrtRefs } else { @() }
+            $mArgs = @(
+              "/nologo", "/target:library", "/platform:x64", "/optimize+",
+              "/out:$st\module.dll",
+              "/r:$PWD\dist\releases\DeskLite.exe",
+              "/r:System.dll", "/r:System.Core.dll", "/r:System.Xml.dll", "/r:System.Drawing.dll",
+              "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll",
+              "/r:System.Web.Extensions.dll"
+            ) + $extra + $modCs
+            & $csc @mArgs
+            if ($LASTEXITCODE -ne 0) { exit 1 }
+            Copy-Item "$($dir.FullName)\manifest.json" "$st\manifest.json"
+            Copy-Item "$($dir.FullName)\ui.html" "$st\ui.html"
+            if (Test-Path "$($dir.FullName)\assets") { Copy-Item -Recurse "$($dir.FullName)\assets" "$st\assets" }
+
+            $zip = "$PWD\dist\releases\$mid.zip"
+            Compress-Archive -Path "$st\*" -DestinationPath $zip -Force
+            $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+            $man = Get-Content "$st\manifest.json" -Raw | ConvertFrom-Json
+            $entries += [ordered]@{
+              id = $man.id; name = $man.name; version = $man.version; minCoreVersion = $man.minCoreVersion
+              description = $man.description; iconSvg = $man.iconSvg; channel = "free"
+              downloadUrl = "https://github.com/${{ github.repository }}/releases/download/v2.0.0/$mid.zip"
+              sha256 = $sha; sizeBytes = (Get-Item $zip).Length
+            }
+          }
+          $reg = [ordered]@{ schema = 1; channel = "free"; generatedAt = (Get-Date).ToUniversalTime().ToString("yyyy-MM-ddTHH:mm:ssZ"); modules = $entries }
+          $reg | ConvertTo-Json -Depth 5 | Set-Content "$PWD\registry.json" -Encoding UTF8
+
+      - name: Publish GitHub Release v2.0.0
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v2.0.0
+          name: DeskLite v2.0.0 (Modular Core & Free Modules)
+          files: dist/releases/*
+
+      - name: Commit updated registry.json
+        shell: pwsh
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add registry.json
+          git diff --cached --quiet || (git commit -m "chore: update registry.json" && git push)

@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "channel": "free",
+  "generatedAt": "2026-12-03T18:31:35Z",
+  "modules": [
+    {
+      "id": "style",
+      "name": "Оформление",
+      "version": "2.0.0",
+      "minCoreVersion": "2.0.0",
+      "description": "Виджеты рабочего стола (часы, корзина, сеть, медиа, заметки), панель задач, ExplorerBlurMica и перенос окон между мониторами",
+      "iconSvg": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/style.zip",
+      "sha256": "45625218f71b79375a215a1434bd7131333d992579ef8a25bf775e0084bb55e0",
+      "sizeBytes": 649790
+    },
+    {
+      "id": "voice",
+      "name": "Голосовой чат",
+      "version": "2.0.0",
+      "minCoreVersion": "2.0.0",
+      "description": "Bluetooth-маршрутизация звука телефона, микрофона и VB-Cable в голосовой чат",
+      "iconSvg": "<path d=\"M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/voice.zip",
+      "sha256": "7883c4f21cb1238703e0ca704ff2184a497bec6d55d7f4783c511984fec95206",
+      "sizeBytes": 1342543
+    },
+    {
+      "id": "wifi-guard",
+      "name": "Wi-Fi Guard",
+      "version": "2.0.0",
+      "minCoreVersion": "2.0.0",
+      "description": "Анти-фриз Wi-Fi при сканировании сетей в играх (плитка в Обзоре + пункт в трее)",
+      "iconSvg": "<path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M1.42 9a16 16 0 0 1 21.16 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><line x1=\"12\" y1=\"20\" x2=\"12.01\" y2=\"20\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/wifi-guard.zip",
+      "sha256": "a2d55cae9bc92797d35f13adbd8efcdaf08eade65462981ffa4c67868f4c7779",
+      "sizeBytes": 8546
+    }
+  ]
+}

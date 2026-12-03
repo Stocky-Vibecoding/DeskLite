@@ -1,0 +1,155 @@
+<div class="card">
+          <div class="card-head">
+            <div class="card-title"><svg viewBox="0 0 24 24"><polyline points="6.5 6.5 17.5 17.5 12 23 12 1 17.5 6.5 6.5 17.5"/></svg>Телефон (Bluetooth) и VB-Cable</div>
+            <span class="mono-note" id="lblBtStatus">Bluetooth: проверка...</span>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Сопряжённый телефон</div></div>
+              <div class="row-ctrl">
+                <select class="select" id="cmbBtPhones" style="min-width:190px"></select>
+                <button class="btn btn-primary" id="btnBtConnect">Подкл.</button>
+                <button class="btn" id="btnBtDisconnect">Откл.</button>
+                <button class="btn btn-ico" id="btnVoiceRefresh" title="Обновить устройства">
+                  <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+                </button>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Автоподключение телефона</div><div class="row-desc">Звук с телефона автоматически выводится в ваши наушники</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swBtAuto"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Виртуальный кабель (VB-Cable)</div><div class="row-desc" id="lblCableStatus">Проверка драйвера...</div></div>
+              <div class="row-ctrl"><button class="btn" id="btnInstallCable">Установить</button></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>Маршрутизация и клавиши</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Включить маршрутизатор звука</div><div class="row-desc">Объединяет микрофон и аудио с телефона в виртуальный кабель</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceEnable"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Ваш физический микрофон</div></div>
+              <div class="row-ctrl"><select class="select select-w" id="cmbVoiceMic"></select></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Хоткей музыки и режим срабатывания</div><div class="row-desc">Поддерживаются любые клавиши и боковые кнопки мыши (X1 / X2)</div></div>
+              <div class="row-ctrl">
+                <div class="hk-wrap">
+                  <button class="hk-rec" id="hkVoice" data-hk-key="VoiceCustomHotkey" data-hk-mouse="1">Num *</button>
+                  <button class="btn hk-clear" data-hk-clear="VoiceCustomHotkey" title="Отключить">×</button>
+                </div>
+                <select class="select select-sm" id="cmbVoiceHoldMode">
+                  <option value="0">Вкл / Выкл</option><option value="1">Удержание</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Авто-кнопка речи (PTT в игре)</div><div class="row-desc">Задайте клавишу, которую игра использует для микрофона</div></div>
+              <div class="row-ctrl">
+                <div class="hk-wrap">
+                  <button class="hk-rec" id="hkVoicePtt" data-hk-key="VoiceCustomPtt" data-hk-single="1">N</button>
+                  <button class="btn hk-clear" data-hk-clear="VoiceCustomPtt" title="Выкл PTT">×</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Подмешивать голос поверх музыки</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceMixMic"><span class="switch-track"></span></label></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>Микшер и обработка</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Телефон → в наушники</div></div>
+              <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneHp" min="0" max="100"><span class="slider-val" id="valPhoneHp">80%</span></div></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Музыка → в голосовой чат</div></div>
+              <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneChat" min="0" max="150"><span class="slider-val" id="valPhoneChat">80%</span></div></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Микрофон → в голосовой чат</div></div>
+              <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngMicChat" min="0" max="200"><span class="slider-val" id="valMicChat">100%</span></div></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Мягкий лимитер</div><div class="row-desc">Защищает голосовой чат от клиппинга и хрипов на пиках громкости</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceLimiter"><span class="switch-track"></span></label></div>
+            </div>
+          </div>
+        </div>
+<script>
+(function(){
+  const M = window.DeskLiteMod;
+  const send = (subCmd, data) => M.send('voice', subCmd, data);
+  M.wireHotkeys('voice');
+  $('swVoiceRouter').onchange = e => send('set', { key: 'VoiceRouterEnabled', value: e.target.checked });
+  $('swBtAuto').onchange = e => send('set', { key: 'VoiceBtAutoConnect', value: e.target.checked });
+  $('cmbBtDevice').onchange = e => send('set', { key: 'VoiceBtDeviceId', value: e.target.value });
+  $('btnBtConnect').onclick = () => send('btConnect', { id: $('cmbBtDevice').value });
+  $('btnBtDisconnect').onclick = () => send('btDisconnect');
+  $('btnRefreshLists').onclick = () => send('refreshLists');
+  $('cmbMic').onchange = e => send('set', { key: 'VoiceMicName', value: e.target.value });
+  $('btnInstallCable').onclick = () => send('installCable');
+  $('swVoiceHold').onchange = e => send('set', { key: 'VoiceHotkeyHoldMode', value: e.target.checked });
+  $('swMixMic').onchange = e => send('set', { key: 'VoiceMixMicWithMusic', value: e.target.checked });
+  $('swChatLimiter').onchange = e => send('set', { key: 'VoiceChatLimiter', value: e.target.checked });
+  const bindVol = (id, key, lblId) => {
+    const el = $(id);
+    el.oninput = () => { M.updateRangeFill(el); $(lblId).textContent = el.value + '%'; };
+    el.onchange = () => send('setVolume', { key, value: parseInt(el.value, 10) });
+  };
+  bindVol('rngPhoneHp', 'VoicePhoneHeadphoneVol', 'lblPhoneHp');
+  bindVol('rngPhoneChat', 'VoicePhoneChatVol', 'lblPhoneChat');
+  bindVol('rngMicChat', 'VoiceMicChatVol', 'lblMicChat');
+  M.register('voice', {
+    onState(s) {
+      if (!s) return;
+      $('swVoiceRouter').checked = !!s.VoiceRouterEnabled;
+      $('swBtAuto').checked = !!s.VoiceBtAutoConnect;
+      const btItems = [{ v: '', t: (s.btDevices && s.btDevices.length) ? 'Выберите сопряжённый телефон...' : 'Телефоны не найдены' }];
+      (s.btDevices || []).forEach(b => btItems.push({ v: b.id, t: b.name }));
+      M.setOptions($('cmbBtDevice'), btItems, s.VoiceBtDeviceId || '');
+      $('btnBtConnect').disabled = !!s.btConnecting;
+      $('btnBtConnect').textContent = s.btConnecting ? 'Подключение...' : (s.btConnected ? 'Переподкл.' : 'Подключить');
+      $('btnBtDisconnect').disabled = !s.btConnected && !s.btConnecting;
+      $('lblBtStatus').textContent = s.btStatus || '';
+      const micItems = [{ v: '', t: 'Системный микрофон по умолчанию' }];
+      (s.mics || []).forEach(m => micItems.push({ v: m, t: m }));
+      M.setOptions($('cmbMic'), micItems, s.VoiceMicName || '');
+      $('lblCableStatus').textContent = s.cableOk ? 'CABLE Input и CABLE Output обнаружены в системе' : 'CABLE Input / Output не найдены (требуется VB-Cable)';
+      $('btnInstallCable').disabled = !!s.installingCable;
+      $('btnInstallCable').textContent = s.installingCable ? 'Установка...' : (s.cableOk ? 'Переустановить VB-Cable' : 'Установить VB-Cable');
+      $('lblCableMsg').textContent = s.cableMsg || '';
+      if (!M.isRecording($('hkVoiceMusic'))) $('hkVoiceMusic').textContent = s.hk || 'Num *';
+      if (!M.isRecording($('hkVoicePtt'))) $('hkVoicePtt').textContent = s.ptt || 'Num /';
+      $('swVoiceHold').checked = !!s.VoiceHotkeyHoldMode;
+      $('swMixMic').checked = !!s.VoiceMixMicWithMusic;
+      $('swChatLimiter').checked = !!s.VoiceChatLimiter;
+      const setV = (id, lblId, v) => { const el = $(id); el.value = String(v); $(lblId).textContent = v + '%'; M.updateRangeFill(el); };
+      setV('rngPhoneHp', 'lblPhoneHp', s.VoicePhoneHeadphoneVol || 100);
+      setV('rngPhoneChat', 'lblPhoneChat', s.VoicePhoneChatVol || 100);
+      setV('rngMicChat', 'lblMicChat', s.VoiceMicChatVol || 100);
+      const pill = $('pillVoiceState');
+      pill.textContent = s.music ? 'МУЗЫКА В ЧАТ' : (s.VoiceRouterEnabled ? 'МИКРОФОН' : 'ВЫКЛ');
+      pill.style.color = s.music ? 'var(--rose)' : (s.VoiceRouterEnabled ? 'var(--accent)' : 'var(--text-3)');
+      M.setHeroClass('heroVoice', s.music ? 'rose' : (s.VoiceRouterEnabled && s.cableOk ? 'active' : ''));
+    },
+    onEvent(ev, d) {
+      if (ev === 'vu' && d) {
+        const pct = Math.max(0, Math.min(100, (d.level || 0) * 140));
+        $('vuFill').style.width = pct.toFixed(1) + '%';
+        $('vuFill').className = 'vu-fill' + (d.music ? ' music' : '');
+      }
+    }
+  });
+})();
+</script>

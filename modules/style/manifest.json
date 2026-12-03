@@ -1,0 +1,13 @@
+{
+  "id": "style",
+  "name": "Оформление",
+  "version": "2.0.0",
+  "minCoreVersion": "2.0.0",
+  "tabOrder": 10,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Виджеты рабочего стола (часы, корзина, сеть, медиа, заметки), панель задач, ExplorerBlurMica и перенос окон между мониторами",
+  "iconSvg": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}
