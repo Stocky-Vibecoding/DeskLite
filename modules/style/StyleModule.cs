@@ -259,7 +259,7 @@ namespace DeskLite.Modules.Style
 
         public string GetSidebarDotClass()
         {
-            return (_s.ShowClock || _s.ShowBin || _s.ShowMonitorWidget || _s.TaskbarMode != TaskbarMode.Off) ? "cyan" : "";
+            return (_s.ShowClock || _s.ShowBin || _s.ShowMonitorWidget || _s.TaskbarMode != TaskbarMode.Off) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary()

@@ -324,6 +324,9 @@ namespace DeskLite
         private volatile bool _stopRequested;
         private volatile bool _restartAudio;
         private volatile bool _musicModeActive;
+        private volatile bool _talkOverActive;
+        private volatile bool _talkOverEnabled = true;
+        private volatile bool _talkOverDuckHp = true;
         private volatile bool _pttCurrentlyHeld;
         private volatile bool _btConnected;
         private volatile bool _btConnecting;
@@ -353,6 +356,9 @@ namespace DeskLite
         public event Action StateChanged;
 
         public bool IsMusicModeActive { get { return _musicModeActive; } }
+        public bool IsTalkOverActive { get { return _talkOverActive; } }
+        public bool TalkOverEnabled { get { return _talkOverEnabled; } set { _talkOverEnabled = value; if (!value) _talkOverActive = false; UpdateHooks(); } }
+        public bool TalkOverDuckHeadphones { get { return _talkOverDuckHp; } set { _talkOverDuckHp = value; } }
         public bool IsBtConnected { get { return _btConnected; } }
         public bool IsBtConnecting { get { return _btConnecting; } }
         public bool IsCableInstalled { get { return _cableInstalled; } }
@@ -425,6 +431,7 @@ namespace DeskLite
         public void ReleaseAllKeysSafety()
         {
             _musicModeActive = false;
+            _talkOverActive = false;
             UpdateAutoPtt(false);
         }
 
@@ -1113,6 +1120,8 @@ namespace DeskLite
                 float curHpGain = (float)Math.Pow(Math.Max(0f, Math.Min(1f, _s.VoicePhoneHeadphoneVol / 100.0f)), 2.0);
                 float curMicGain = Math.Max(0f, Math.Min(2.5f, _s.VoiceMicChatVol / 100.0f));
                 float curPhoneGain = (float)Math.Pow(Math.Max(0f, Math.Min(1.5f, _s.VoicePhoneChatVol / 100.0f)), 2.0) * 0.50f;
+                float curMusicFade = 0f;
+                float curMicFade = 1f;
                 int a2dpProbeCounter = 0;
 
                 while (!_stopRequested && !_restartAudio && _s.VoiceRouterEnabled && !_installingCable)
@@ -1180,6 +1189,8 @@ namespace DeskLite
                                 int hRead = phoneHpRing.Read(hpChunk, hpSamples);
                                 float hpNorm = Math.Max(0f, Math.Min(1.0f, _s.VoicePhoneHeadphoneVol / 100.0f));
                                 float targetHpGain = hpNorm * hpNorm;
+                                if (_musicModeActive && _talkOverActive && _talkOverEnabled && _talkOverDuckHp)
+                                    targetHpGain *= 0.25f;
                                 for (int i = 0; i < hRead; i++)
                                 {
                                     curHpGain += (targetHpGain - curHpGain) * 0.004f;
@@ -1210,12 +1221,14 @@ namespace DeskLite
                     if (cableClient.GetCurrentPadding(out padding) != 0) break;
 
                     bool musicOn = _musicModeActive;
+                    bool talkOver = musicOn && _talkOverActive && _talkOverEnabled;
+                    bool effectiveMusic = musicOn && !talkOver;
                     bool mixMic = _s.VoiceMixMicWithMusic;
                     if (!musicOn) phoneRing.Clear();
-                    else if (!mixMic) micRing.Clear();
+                    else if (!mixMic && !talkOver) micRing.Clear();
 
                     int needFrames = targetFillFrames - (int)padding;
-                    int srcFrames = !musicOn
+                    int srcFrames = !effectiveMusic
                         ? (micRing.Count / 2)
                         : (mixMic ? Math.Max(phoneRing.Count / 2, micRing.Count / 2) : (phoneRing.Count / 2));
 
@@ -1260,27 +1273,27 @@ namespace DeskLite
                         }
 
                         int mRead = 0, pRead = 0;
-                        if (!musicOn || mixMic)
+                        if (!effectiveMusic || mixMic)
                             mRead = micRing.Read(micChunk, samples);
                         if (musicOn)
                             pRead = phoneRing.Read(phChunk, samples);
+
+                        float targetMusicFade = effectiveMusic ? 1f : 0f;
+                        float targetMicFade = (!effectiveMusic || mixMic) ? 1f : 0f;
 
                         float peak = 0f;
                         for (int i = 0; i < samples; i++)
                         {
                             curMicGain += (targetMicGain - curMicGain) * 0.004f;
                             curPhoneGain += (targetPhoneGain - curPhoneGain) * 0.004f;
+                            curMusicFade += (targetMusicFade - curMusicFade) * 0.012f;
+                            curMicFade += (targetMicFade - curMicFade) * 0.012f;
 
                             float v = 0f;
-                            if (!musicOn)
-                            {
-                                if (i < mRead) v = micChunk[i] * curMicGain;
-                            }
-                            else
-                            {
-                                if (i < pRead) v += phChunk[i] * curPhoneGain;
-                                if (mixMic && i < mRead) v += micChunk[i] * curMicGain;
-                            }
+                            if (i < pRead && curMusicFade > 0.001f)
+                                v += phChunk[i] * curPhoneGain * curMusicFade;
+                            if (i < mRead && curMicFade > 0.001f)
+                                v += micChunk[i] * curMicGain * curMicFade;
 
                             if (limiter)
                             {
@@ -1428,12 +1441,14 @@ namespace DeskLite
 
             IntPtr hMod = NativeMethods.GetModuleHandle(null);
             uint hVk; bool hCtrl, hAlt, hShift; int hMouseX;
-            if (!HotkeyUtil.TryParse(HotkeyUtil.ResolveVoiceHotkey(_s), out hVk, out hCtrl, out hAlt, out hShift, out hMouseX))
-                return;
+            bool hasHk = HotkeyUtil.TryParse(HotkeyUtil.ResolveVoiceHotkey(_s), out hVk, out hCtrl, out hAlt, out hShift, out hMouseX);
 
-            if (hMouseX > 0)
+            uint pVk; bool pC, pA, pS; int pMx;
+            bool hasPttKey = _talkOverEnabled && HotkeyUtil.TryParse(HotkeyUtil.ResolveVoicePtt(_s), out pVk, out pC, out pA, out pS, out pMx) && pMx == 0 && pVk != 0;
+
+            if (hasHk && hMouseX > 0)
                 _mouseHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_MOUSE_LL, _mouseProc, hMod, 0);
-            else
+            if ((hasHk && hMouseX == 0) || hasPttKey)
                 _kbdHook = NativeMethods.SetWindowsHookEx(NativeMethods.WH_KEYBOARD_LL, _kbdProc, hMod, 0);
         }
 
@@ -1442,6 +1457,7 @@ namespace DeskLite
             if (_kbdHook != IntPtr.Zero) { NativeMethods.UnhookWindowsHookEx(_kbdHook); _kbdHook = IntPtr.Zero; }
             if (_mouseHook != IntPtr.Zero) { NativeMethods.UnhookWindowsHookEx(_mouseHook); _mouseHook = IntPtr.Zero; }
             _hotkeyHeldDown = false;
+            _talkOverActive = false;
         }
 
         private static bool IsModifierVk(uint vk)
@@ -1463,12 +1479,36 @@ namespace DeskLite
                 {
                     var ks = (NativeMethods.KBDLLHOOKSTRUCT)Marshal.PtrToStructure(lParam, typeof(NativeMethods.KBDLLHOOKSTRUCT));
                     // Never intercept or delay modifier keys (prevents stuck Win/Ctrl/Alt on BT/audio transitions)
-                    if (!IsModifierVk(ks.vkCode) && (ks.flags & NativeMethods.LLKHF_INJECTED) == 0 && MatchesKeyboardHotkey(ks.vkCode, ks.flags, isDown))
+                    if (!IsModifierVk(ks.vkCode) && (ks.flags & NativeMethods.LLKHF_INJECTED) == 0)
                     {
-                        bool downCopy = isDown;
-                        ThreadPool.QueueUserWorkItem(_ => { try { HandleHotkeyEdge(downCopy); } catch { } });
-                        if (isDown && ks.vkCode != (uint)Keys.CapsLock)
-                            return (IntPtr)1;
+                        if (MatchesKeyboardHotkey(ks.vkCode, ks.flags, isDown))
+                        {
+                            bool downCopy = isDown;
+                            ThreadPool.QueueUserWorkItem(_ => { try { HandleHotkeyEdge(downCopy); } catch { } });
+                            if (isDown && ks.vkCode != (uint)Keys.CapsLock)
+                                return (IntPtr)1;
+                        }
+                        else if (_musicModeActive && _talkOverEnabled)
+                        {
+                            uint pVk; bool pC, pA, pS; int pMx;
+                            if (HotkeyUtil.TryParse(HotkeyUtil.ResolveVoicePtt(_s), out pVk, out pC, out pA, out pS, out pMx) &&
+                                pMx == 0 && pVk != 0 && ks.vkCode == pVk)
+                            {
+                                if (isDown && !_talkOverActive)
+                                {
+                                    _talkOverActive = true;
+                                    ThreadPool.QueueUserWorkItem(_ => NotifyState());
+                                }
+                                else if (isUp && _talkOverActive)
+                                {
+                                    _talkOverActive = false;
+                                    ThreadPool.QueueUserWorkItem(_ => NotifyState());
+                                    // Swallow physical KEYUP when Auto-PTT is holding the chat key so game keeps mic open for music!
+                                    if (_pttCurrentlyHeld)
+                                        return (IntPtr)1;
+                                }
+                            }
+                        }
                     }
                 }
             }

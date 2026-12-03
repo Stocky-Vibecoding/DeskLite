@@ -81,9 +81,7 @@ namespace DeskLite.Modules.Vpn
 
         public string GetSidebarDotClass()
         {
-            if (_vpn.IsConnected) return "on";
-            if (_vpn.IsConnecting) return "amber";
-            return "";
+            return (_vpn.IsConnected || _vpn.IsConnecting) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary() { return new List<HotkeyDisplayInfo>(); }

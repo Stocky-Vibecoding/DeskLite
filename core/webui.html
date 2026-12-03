@@ -850,22 +850,171 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.045);
 }
 .src-row:last-child { border-bottom: none; }
-.main.web-mode { overflow: hidden !important; padding: 14px 18px !important; }
-.web-shell { display: flex; flex-direction: column; height: calc(100vh - 76px); gap: 10px; }
-.web-topbar {
-  display: flex; align-items: center; justify-content: space-between; gap: 10px;
-  padding: 8px 12px; border-radius: 12px; flex-shrink: 0;
-  background: var(--bg-card); border: 1px solid var(--border);
+/* Unified Green/Red Sidebar Dots */
+.nav-dot { width: 7px !important; height: 7px !important; border-radius: 50%; margin-left: auto; background: #ef4444 !important; box-shadow: 0 0 6px rgba(239,68,68,0.45) !important; transition: background 0.2s, box-shadow 0.2s; }
+.nav-dot.on { background: #22c55e !important; box-shadow: 0 0 8px rgba(34,197,94,0.6) !important; }
+.nav-dot.off { background: #ef4444 !important; box-shadow: 0 0 6px rgba(239,68,68,0.45) !important; }
+
+/* Titlebar contextual module actions (Fluxer/Discord) */
+.tb-mod-actions { display: none; align-items: center; gap: 5px; margin-left: auto; margin-right: 10px; }
+.tb-mod-actions.show { display: flex; }
+.tb-act-btn {
+  height: 24px; padding: 0 9px; border-radius: 6px; border: 1px solid var(--border);
+  background: rgba(255,255,255,0.05); color: var(--text-1); font-size: 11px; font-weight: 550;
+  display: inline-flex; align-items: center; gap: 5px; cursor: pointer; transition: all 0.14s;
 }
-.web-topbar-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
-.web-topbar-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+.tb-act-btn:hover { background: rgba(255,255,255,0.11); border-color: var(--border-strong); }
+.tb-act-btn.primary { background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.4); color: var(--accent); }
+.tb-act-btn.primary:hover { background: var(--accent); color: var(--accent-text); }
+.tb-act-btn.danger { color: #fca5a5; border-color: rgba(239,68,68,0.3); }
+.tb-act-btn.danger:hover { background: rgba(239,68,68,0.2); }
+.tb-act-btn.active { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+
+/* Fullscreen Edge-to-Edge Web Modules (Fluxer / Discord) */
+.main.web-mode { overflow: hidden !important; padding: 0 !important; }
+.main.web-mode .tab-page.active { max-width: none !important; margin: 0 !important; width: 100%; height: 100%; }
+.web-shell { display: flex; flex-direction: column; height: calc(100vh - 42px); width: 100%; gap: 0; }
 .web-viewport {
-  flex: 1; min-height: 280px; border-radius: 12px; overflow: hidden;
-  background: rgba(8,10,14,0.85); border: 1px solid var(--border);
+  flex: 1; width: 100%; height: 100%; overflow: hidden;
+  background: var(--bg-canvas);
   display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 10px;
   text-align: center; padding: 24px;
 }
-.web-settings-wrap { flex: 1; overflow-y: auto; padding-right: 4px; }
+.web-settings-wrap { flex: 1; overflow-y: auto; padding: 20px 26px; max-width: 780px; width: 100%; margin: 0 auto; }
+
+/* Dashboard Widget Constructor */
+.dash-toolbar {
+  display: none; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;
+  padding: 10px 14px; border-radius: 12px; margin-bottom: 12px;
+  background: rgba(var(--accent-rgb),0.08); border: 1px dashed rgba(var(--accent-rgb),0.42);
+}
+.dash-toolbar.show { display: flex; }
+.dash-picker {
+  display: none; flex-direction: column; gap: 8px;
+  padding: 12px 14px; border-radius: 12px; margin-bottom: 14px;
+  background: var(--bg-card); border: 1px solid var(--border-strong);
+}
+.dash-picker.show { display: flex; }
+.dash-picker-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+.dash-pick-item {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  padding: 9px 11px; border-radius: 10px;
+  background: rgba(255,255,255,0.03); border: 1px solid var(--border);
+}
+.qtile.wide { grid-column: span 2; }
+.qtile.editing { position: relative; border-style: dashed; border-color: rgba(var(--accent-rgb),0.48); cursor: default; }
+.qtile-edit-bar {
+  position: absolute; top: 6px; right: 6px; display: flex; align-items: center; gap: 3px; z-index: 4;
+}
+.qe-btn {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid var(--border-strong);
+  background: rgba(12,15,20,0.92); color: var(--text-1); font-size: 11px; font-weight: 700;
+  display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+}
+.qe-btn:hover { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.qe-btn.del:hover { background: #ef4444; color: #fff; }
+.qe-btn.sz { width: auto; padding: 0 5px; font-size: 9.5px; font-family: var(--font-mono); }
+
+/* Sidebar Groups & Ordering */
+.nav-head-row {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 0 10px 6px;
+}
+.nav-head-row .nav-group-label { padding: 0 !important; margin: 0 !important; }
+.nav-edit-btn {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; font-size: 11px;
+  transition: all 0.14s;
+}
+.nav-edit-btn:hover { color: var(--text-1); background: rgba(255,255,255,0.06); }
+.nav-edit-btn.active { background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.4); color: var(--accent); }
+.nav-grp-hdr {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 8px 10px 4px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-3); cursor: pointer; user-select: none;
+}
+.nav-grp-hdr:hover { color: var(--text-2); }
+.nav-grp-chev { font-size: 9px; opacity: 0.7; transition: transform 0.15s; }
+.nav-grp.collapsed .nav-grp-chev { transform: rotate(-90deg); }
+.nav-grp.collapsed .nav-grp-body { display: none; }
+.nav-item-wrap { position: relative; display: flex; flex-direction: column; gap: 3px; }
+.nav-mod-edit {
+  display: none; align-items: center; gap: 3px; padding: 0 6px 5px 10px;
+}
+.sidebar.sb-editing .nav-mod-edit { display: flex; }
+.sb-mini-btn {
+  height: 20px; min-width: 20px; padding: 0 4px; border-radius: 5px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.04);
+  color: var(--text-2); font-size: 10px; cursor: pointer;
+}
+.sb-mini-btn:hover { background: var(--accent); color: var(--accent-text); border-color: transparent; }
+.sb-grp-sel {
+  flex: 1; height: 20px; border-radius: 5px; border: 1px solid var(--border);
+  background: rgba(12,15,20,0.9); color: var(--text-2); font-size: 10px; padding: 0 4px;
+  min-width: 0;
+}
+.sb-edit-bar {
+  display: none; gap: 4px; padding: 4px 8px 8px; flex-wrap: wrap;
+}
+.sidebar.sb-editing .sb-edit-bar { display: flex; }
+.nav-sep { height: 1px; background: var(--border); margin: 6px 10px; opacity: 0.65; }
+
+/* Unified Clean Module Layout (Main vs Settings View) */
+.mod-view-settings { display: none; }
+.mod-settings-open .mod-view-main { display: none !important; }
+.mod-settings-open .mod-view-settings { display: block !important; }
+.btn-gear {
+  display: inline-flex; align-items: center; gap: 6px;
+}
+.btn-gear svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 2; fill: none; }
+.btn-gear.active { background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.45); color: var(--accent); }
+
+/* Sidebar Module Groups & Editor */
+.nav-head-row { display: flex; align-items: center; justify-content: space-between; padding: 0 4px 4px; }
+.nav-edit-btn {
+  width: 22px; height: 22px; border-radius: 6px; border: 1px solid transparent;
+  background: transparent; color: var(--text-3); cursor: pointer;
+  display: inline-flex; align-items: center; justify-content: center; transition: all 0.14s;
+}
+.nav-edit-btn:hover { background: rgba(255,255,255,0.07); color: var(--text-1); border-color: var(--border); }
+.nav-edit-btn svg { width: 12px; height: 12px; stroke: currentColor; stroke-width: 2; fill: none; }
+.nav-grp-hdr {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 8px 8px 3px; font-size: 10px; font-weight: 700; letter-spacing: 0.08em;
+  text-transform: uppercase; color: var(--text-3); cursor: pointer; user-select: none;
+}
+.nav-grp-hdr:hover { color: var(--text-2); }
+.nav-grp-hdr .chev { font-size: 9px; opacity: 0.65; transition: transform 0.16s; }
+.nav-grp.collapsed .nav-grp-hdr .chev { transform: rotate(-90deg); }
+.nav-grp.collapsed .nav-grp-items { display: none; }
+.nav-grp-items { display: flex; flex-direction: column; gap: 2px; }
+.sb-modal-bg {
+  position: fixed; inset: 0; z-index: 999; background: rgba(4,6,10,0.72);
+  backdrop-filter: blur(6px); display: none; align-items: center; justify-content: center; padding: 20px;
+}
+.sb-modal-bg.show { display: flex; }
+.sb-modal {
+  width: 100%; max-width: 520px; max-height: 82vh; display: flex; flex-direction: column;
+  background: var(--bg-card); border: 1px solid var(--border-strong); border-radius: 14px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.6); overflow: hidden;
+}
+.sb-modal-head {
+  display: flex; align-items: center; justify-content: space-between; padding: 14px 16px;
+  border-bottom: 1px solid var(--border);
+}
+.sb-modal-body { flex: 1; overflow-y: auto; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; }
+.sb-modal-foot {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 16px; border-top: 1px solid var(--border); background: rgba(255,255,255,0.015);
+}
+.sb-grp-box { border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; background: rgba(255,255,255,0.02); }
+.sb-grp-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.sb-mod-row {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 6px 8px; border-radius: 8px; background: rgba(255,255,255,0.03); margin-bottom: 4px;
+}
+.sb-mod-row:last-child { margin-bottom: 0; }
 </style>
 </head>
 <body>
@@ -882,6 +1031,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
         <div class="tb-pill">GPU <b id="tbGpu">--%</b></div>
         <div class="tb-pill">RAM <b id="tbRam">--G</b></div>
       </div>
+      <div class="tb-mod-actions" id="tbModActions"></div>
     </div>
     <div class="win-controls">
       <button class="win-btn" id="btnWinMin" title="Свернуть"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
@@ -891,14 +1041,25 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   </div>
 
   <div class="app-body">
-    <aside class="sidebar">
-      <div class="nav-group-label">Управление</div>
-      <nav class="nav-list">
+    <aside class="sidebar" id="appSidebar">
+      <div class="nav-head-row">
+        <div class="nav-group-label">Управление</div>
+        <button class="nav-edit-btn" id="btnSidebarEdit" title="Настроить группы и порядок модулей">✎</button>
+      </div>
+      <div class="sb-edit-bar" id="sbEditBar">
+        <button class="sb-mini-btn" id="btnSbAddGroup">+ Группа</button>
+        <button class="sb-mini-btn" id="btnSbReset">Сброс</button>
+        <button class="sb-mini-btn" id="btnSbDone" style="margin-left:auto;background:var(--accent-dim);color:var(--accent)">Готово</button>
+      </div>
+      <nav class="nav-list" id="navMainList">
         <button class="nav-item active" data-tab="overview">
           <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>
           <span>Обзор</span>
         </button>
-        <!--__MODULE_NAV__-->
+        <div id="navModulesHost">
+          <!--__MODULE_NAV__-->
+        </div>
+        <div class="nav-sep"></div>
         <button class="nav-item" data-tab="modules">
           <svg viewBox="0 0 24 24"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/></svg>
           <span>Модули</span>
@@ -924,8 +1085,29 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
         <div class="page-head">
           <div>
             <div class="page-title">Центр управления</div>
-            <div class="page-sub">Телеметрия системы в реальном времени и быстрые переключатели установленных модулей</div>
+            <div class="page-sub">Телеметрия системы без MSI Afterburner и настраиваемые виджеты модулей</div>
           </div>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="btnDashEdit">Настроить виджеты</button>
+          </div>
+        </div>
+
+        <div class="dash-toolbar" id="dashToolbar">
+          <span style="font-size:12px;color:var(--text-1);font-weight:550">Режим редактирования: меняйте порядок, ширину (1×1 / 2×1) или скрывайте лишние виджеты</span>
+          <div style="display:flex;gap:6px;flex-wrap:wrap">
+            <button class="btn btn-primary" id="btnDashAdd">+ Добавить виджет</button>
+            <button class="btn" id="btnDashToggleHk">Горячие клавиши: ВКЛ</button>
+            <button class="btn" id="btnDashReset">Сброс</button>
+            <button class="btn btn-primary" id="btnDashDone">Готово</button>
+          </div>
+        </div>
+
+        <div class="dash-picker" id="dashPicker">
+          <div style="display:flex;align-items:center;justify-content:space-between">
+            <span style="font-size:12.5px;font-weight:650;color:var(--text-1)">Доступные виджеты модулей</span>
+            <button class="btn" id="btnDashPickerClose" style="height:24px;padding:0 8px;font-size:11px">Закрыть</button>
+          </div>
+          <div class="dash-picker-grid" id="dashPickerList"></div>
         </div>
 
         <div class="grid-4" style="margin-bottom:14px">
@@ -1348,6 +1530,29 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     send: (modId, subCmd, data) => send({ cmd: 'modCmd', modId, subCmd, data: data || {} }),
     register: (modId, h) => { modHandlers[modId] = h; },
     wireHotkeys: (modId) => wireHotkeyButtons($('page-mod-' + modId), modId),
+    wireSettingsToggle: (modId, btnId) => {
+      const page = $('page-mod-' + modId);
+      const btn = $(btnId);
+      if (!page || !btn) return;
+      btn.onclick = () => {
+        const open = !page.classList.contains('mod-settings-open');
+        page.classList.toggle('mod-settings-open', open);
+        btn.classList.toggle('active', open);
+        const lbl = btn.querySelector('.gear-lbl');
+        if (lbl) lbl.textContent = open ? 'Назад' : 'Настройки';
+      };
+    },
+    setTitlebarActions: (html, bindFn) => {
+      const slot = $('tbModActions');
+      if (!slot) return;
+      slot.innerHTML = html || '';
+      slot.classList.toggle('show', !!html);
+      if (bindFn) try { bindFn(slot); } catch (e) {}
+    },
+    clearTitlebarActions: () => {
+      const slot = $('tbModActions');
+      if (slot) { slot.innerHTML = ''; slot.classList.remove('show'); }
+    },
     isRecording: (el) => activeHkRec === el,
     openUrl: (url) => send({ cmd: 'openUrl', url }),
     updateRangeFill, setOptions, setSegActive, setHeroClass, showToast, formatKbd,
@@ -1377,6 +1582,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   function switchTab(tab) {
     const target = $('page-' + tab) ? tab : 'overview';
     currentTab = target;
+    window.DeskLiteMod.clearTitlebarActions();
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
     document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === 'page-' + target));
     const activePage = $('page-' + target);
@@ -1594,33 +1800,284 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     });
   };
 
+  let dashEditMode = false;
+  let dashPickerOpen = false;
+  let dashConfig = null; // { items: [{ key: "modId:tileId", size: 1 }], hidden: [], showHotkeys: true, sidebar: {...} }
+  let lastOverviewData = null;
+
+  // ===== SIDEBAR GROUPS & ORDERING =====
+  let sbEditMode = false;
+  const rawModNavButtons = {};
+  (function captureModButtons() {
+    const host = $('navModulesHost');
+    if (!host) return;
+    host.querySelectorAll('.nav-item[data-tab^="mod-"]').forEach(btn => {
+      const id = btn.dataset.tab.replace('mod-', '');
+      rawModNavButtons[id] = btn;
+    });
+  })();
+
+  function defaultSidebarCfg() {
+    return {
+      groups: [
+        { id: 'games', name: 'Игры и Android', items: ['lsfg', 'android14'], collapsed: false },
+        { id: 'comms', name: 'Общение и звук', items: ['fluxer', 'discord', 'voice'], collapsed: false },
+        { id: 'system', name: 'Система и железо', items: ['vpn', 'style', 'aio-screen', 'mcp-hub'], collapsed: false }
+      ]
+    };
+  }
+
+  function ensureSidebarCfg() {
+    if (!dashConfig) dashConfig = { items: [], hidden: [], showHotkeys: true };
+    if (!dashConfig.sidebar || !Array.isArray(dashConfig.sidebar.groups) || !dashConfig.sidebar.groups.length) {
+      dashConfig.sidebar = defaultSidebarCfg();
+    }
+    const presentIds = Object.keys(rawModNavButtons);
+    const placed = new Set();
+    dashConfig.sidebar.groups.forEach(g => {
+      if (!Array.isArray(g.items)) g.items = [];
+      g.items = g.items.filter(id => {
+        if (!rawModNavButtons[id] || placed.has(id)) return false;
+        placed.add(id);
+        return true;
+      });
+    });
+    const missing = presentIds.filter(id => !placed.has(id));
+    if (missing.length) {
+      let other = dashConfig.sidebar.groups.find(g => g.id === 'other');
+      if (!other) {
+        other = { id: 'other', name: 'Другие', items: [], collapsed: false };
+        dashConfig.sidebar.groups.push(other);
+      }
+      missing.forEach(id => other.items.push(id));
+    }
+  }
+
+  function renderSidebarGroups() {
+    const host = $('navModulesHost');
+    if (!host) return;
+    ensureSidebarCfg();
+    const groups = dashConfig.sidebar.groups;
+    host.innerHTML = '';
+
+    groups.forEach((grp, gIdx) => {
+      if (!grp.items.length && !sbEditMode) return;
+      const gDiv = document.createElement('div');
+      gDiv.className = 'nav-grp' + (grp.collapsed && !sbEditMode ? ' collapsed' : '');
+
+      const hdr = document.createElement('div');
+      hdr.className = 'nav-grp-hdr';
+      hdr.innerHTML = '<span class="nav-grp-title"></span><span class="nav-grp-chev">▾</span>';
+      hdr.querySelector('.nav-grp-title').textContent = grp.name;
+      hdr.onclick = () => {
+        if (sbEditMode) {
+          const nn = prompt('Название группы:', grp.name);
+          if (nn && nn.trim()) { grp.name = nn.trim(); saveDashConfig(); renderSidebarGroups(); }
+          return;
+        }
+        grp.collapsed = !grp.collapsed;
+        saveDashConfig();
+        gDiv.classList.toggle('collapsed', !!grp.collapsed);
+      };
+      gDiv.appendChild(hdr);
+
+      const body = document.createElement('div');
+      body.className = 'nav-grp-body';
+
+      grp.items.forEach((modId, mIdx) => {
+        const btn = rawModNavButtons[modId];
+        if (!btn) return;
+        const wrap = document.createElement('div');
+        wrap.className = 'nav-item-wrap';
+        wrap.appendChild(btn);
+
+        if (sbEditMode) {
+          const ctrl = document.createElement('div');
+          ctrl.className = 'nav-mod-edit';
+          const up = document.createElement('button');
+          up.className = 'sb-mini-btn'; up.textContent = '↑'; up.title = 'Выше';
+          up.onclick = e => {
+            e.stopPropagation();
+            if (mIdx > 0) { const t = grp.items[mIdx - 1]; grp.items[mIdx - 1] = grp.items[mIdx]; grp.items[mIdx] = t; saveDashConfig(); renderSidebarGroups(); }
+          };
+          const dn = document.createElement('button');
+          dn.className = 'sb-mini-btn'; dn.textContent = '↓'; dn.title = 'Ниже';
+          dn.onclick = e => {
+            e.stopPropagation();
+            if (mIdx < grp.items.length - 1) { const t = grp.items[mIdx + 1]; grp.items[mIdx + 1] = grp.items[mIdx]; grp.items[mIdx] = t; saveDashConfig(); renderSidebarGroups(); }
+          };
+          const sel = document.createElement('select');
+          sel.className = 'sb-grp-sel';
+          groups.forEach((og, oi) => {
+            const o = document.createElement('option');
+            o.value = String(oi);
+            o.textContent = og.name;
+            if (oi === gIdx) o.selected = true;
+            sel.appendChild(o);
+          });
+          sel.onchange = e => {
+            const dstIdx = parseInt(e.target.value, 10);
+            if (dstIdx !== gIdx && groups[dstIdx]) {
+              grp.items.splice(mIdx, 1);
+              groups[dstIdx].items.push(modId);
+              saveDashConfig();
+              renderSidebarGroups();
+            }
+          };
+          ctrl.appendChild(up);
+          ctrl.appendChild(dn);
+          ctrl.appendChild(sel);
+          wrap.appendChild(ctrl);
+        }
+
+        body.appendChild(wrap);
+      });
+
+      gDiv.appendChild(body);
+      host.appendChild(gDiv);
+    });
+  }
+
+  function setSidebarEdit(on) {
+    sbEditMode = !!on;
+    $('appSidebar').classList.toggle('sb-editing', sbEditMode);
+    $('btnSidebarEdit').classList.toggle('active', sbEditMode);
+    renderSidebarGroups();
+  }
+
+  $('btnSidebarEdit').onclick = () => setSidebarEdit(!sbEditMode);
+  $('btnSbDone').onclick = () => setSidebarEdit(false);
+  $('btnSbAddGroup').onclick = () => {
+    const nm = prompt('Название новой группы:');
+    if (!nm || !nm.trim()) return;
+    ensureSidebarCfg();
+    dashConfig.sidebar.groups.push({ id: 'grp_' + Date.now(), name: nm.trim(), items: [], collapsed: false });
+    saveDashConfig();
+    renderSidebarGroups();
+  };
+  $('btnSbReset').onclick = () => {
+    ensureSidebarCfg();
+    dashConfig.sidebar = defaultSidebarCfg();
+    saveDashConfig();
+    renderSidebarGroups();
+    showToast('Группы и порядок модулей сброшены');
+  };
+  renderSidebarGroups();
+
+  function tileKey(qt) { return (qt.moduleId || '') + ':' + (qt.id || ''); }
+
+  function ensureDashConfig(allTiles) {
+    if (!dashConfig || !Array.isArray(dashConfig.items)) {
+      dashConfig = {
+        items: allTiles.map(qt => ({ key: tileKey(qt), size: 1 })),
+        hidden: [],
+        showHotkeys: true
+      };
+      return;
+    }
+    if (!Array.isArray(dashConfig.hidden)) dashConfig.hidden = [];
+    if (dashConfig.showHotkeys === undefined) dashConfig.showHotkeys = true;
+    // Auto-append brand new module widgets that are neither placed nor explicitly hidden
+    const known = new Set(dashConfig.items.map(x => x.key).concat(dashConfig.hidden));
+    allTiles.forEach(qt => {
+      const k = tileKey(qt);
+      if (!known.has(k)) dashConfig.items.push({ key: k, size: 1 });
+    });
+  }
+
+  function saveDashConfig() {
+    if (!dashConfig) return;
+    send({ cmd: 'saveDashboard', data: dashConfig });
+  }
+
+  function setDashEdit(on) {
+    dashEditMode = !!on;
+    if (!dashEditMode) dashPickerOpen = false;
+    $('dashToolbar').classList.toggle('show', dashEditMode);
+    $('dashPicker').classList.toggle('show', dashEditMode && dashPickerOpen);
+    $('btnDashEdit').classList.toggle('btn-primary', dashEditMode);
+    $('btnDashEdit').textContent = dashEditMode ? 'Готово' : 'Настроить виджеты';
+    if (lastOverviewData) window.__onModulesOverview(lastOverviewData);
+  }
+
+  $('btnDashEdit').onclick = () => setDashEdit(!dashEditMode);
+  $('btnDashDone').onclick = () => setDashEdit(false);
+  $('btnDashAdd').onclick = () => {
+    dashPickerOpen = !dashPickerOpen;
+    $('dashPicker').classList.toggle('show', dashEditMode && dashPickerOpen);
+    if (lastOverviewData) window.__onModulesOverview(lastOverviewData);
+  };
+  $('btnDashPickerClose').onclick = () => {
+    dashPickerOpen = false;
+    $('dashPicker').classList.remove('show');
+  };
+  $('btnDashToggleHk').onclick = () => {
+    if (!dashConfig) return;
+    dashConfig.showHotkeys = !dashConfig.showHotkeys;
+    saveDashConfig();
+    if (lastOverviewData) window.__onModulesOverview(lastOverviewData);
+  };
+  $('btnDashReset').onclick = () => {
+    if (!lastOverviewData) return;
+    const all = lastOverviewData.tiles || [];
+    const savedSb = dashConfig && dashConfig.sidebar ? dashConfig.sidebar : null;
+    dashConfig = { items: all.map(qt => ({ key: tileKey(qt), size: 1 })), hidden: [], showHotkeys: true };
+    if (savedSb) dashConfig.sidebar = savedSb;
+    saveDashConfig();
+    window.__onModulesOverview(lastOverviewData);
+    showToast('Виджеты сброшены по умолчанию');
+  };
+
   window.__onModulesOverview = function(ov) {
     if (!ov) return;
+    lastOverviewData = ov;
+
+    // Unified Green/Red sidebar status dots
     const dots = ov.dots || {};
-    Object.keys(dots).forEach(id => {
-      const el = $('dotMod-' + id);
-      if (el) el.className = 'nav-dot' + (dots[id] ? (' ' + dots[id]) : '');
+    document.querySelectorAll('.nav-dot[id^="dotMod-"]').forEach(el => {
+      const id = el.id.replace('dotMod-', '');
+      const v = (dots[id] || '').toLowerCase();
+      const isOn = (v === 'on' || v === 'active' || v === 'rose');
+      el.className = 'nav-dot ' + (isOn ? 'on' : 'off');
     });
+
+    const allTiles = ov.tiles || [];
+    ensureDashConfig(allTiles);
+
+    const byKey = {};
+    allTiles.forEach(qt => { byKey[tileKey(qt)] = qt; });
+
+    $('btnDashToggleHk').textContent = 'Горячие клавиши: ' + (dashConfig.showHotkeys !== false ? 'ВКЛ' : 'СКРЫТЫ');
 
     const grid = $('ovQuickTilesGrid');
     grid.innerHTML = '';
-    const tiles = ov.tiles || [];
-    if (!tiles.length) {
-      const addTile = document.createElement('div');
-      addTile.className = 'qtile';
-      addTile.innerHTML =
+
+    const activeItems = dashConfig.items.filter(it => !!byKey[it.key]);
+    if (!activeItems.length) {
+      const empty = document.createElement('div');
+      empty.className = 'qtile wide';
+      empty.innerHTML =
         '<div class="qtile-head">' +
           '<div class="qtile-ico"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></div>' +
-          '<span class="qtile-state">КАТАЛОГ</span>' +
+          '<span class="qtile-state">ПУСТО</span>' +
         '</div>' +
-        '<div><div class="qtile-name">Добавить модули</div><div class="qtile-meta">Откройте вкладку «Модули»</div></div>';
-      addTile.onclick = () => switchTab('modules');
-      grid.appendChild(addTile);
+        '<div><div class="qtile-name">Нет закреплённых виджетов</div><div class="qtile-meta">Нажмите «Настроить виджеты» → «+ Добавить виджет»</div></div>';
+      empty.onclick = () => { setDashEdit(true); dashPickerOpen = true; $('dashPicker').classList.add('show'); window.__onModulesOverview(lastOverviewData); };
+      grid.appendChild(empty);
     } else {
-      tiles.forEach(qt => {
+      activeItems.forEach((it, idx) => {
+        const qt = byKey[it.key];
         const div = document.createElement('div');
-        div.className = 'qtile' + (qt.cls ? (' ' + qt.cls) : '');
+        div.className = 'qtile' + (qt.cls ? (' ' + qt.cls) : '') + (it.size === 2 ? ' wide' : '') + (dashEditMode ? ' editing' : '');
         div.innerHTML =
+          (dashEditMode ? (
+            '<div class="qtile-edit-bar">' +
+              '<button class="qe-btn" data-mv="-1" title="Влево">←</button>' +
+              '<button class="qe-btn" data-mv="1" title="Вправо">→</button>' +
+              '<button class="qe-btn sz" data-sz="1" title="Размер 1×1 / 2×1">' + (it.size === 2 ? '2×1' : '1×1') + '</button>' +
+              '<button class="qe-btn del" data-del="1" title="Убрать с доски">×</button>' +
+            '</div>'
+          ) : '') +
           '<div class="qtile-head">' +
             '<div class="qtile-ico"><svg viewBox="0 0 24 24">' + (qt.icon || '<circle cx="12" cy="12" r="9"/>') + '</svg></div>' +
             '<span class="qtile-state"></span>' +
@@ -1629,15 +2086,71 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
         div.querySelector('.qtile-state').textContent = qt.state || '';
         div.querySelector('.qtile-name').textContent = qt.title || '';
         div.querySelector('.qtile-meta').textContent = qt.meta || '';
-        div.onclick = () => send({ cmd: 'modCmd', modId: qt.moduleId, subCmd: qt.cmd || 'quickToggle', data: { tileId: qt.id } });
+        if (dashEditMode) {
+          div.querySelector('[data-mv="-1"]').onclick = e => {
+            e.stopPropagation();
+            if (idx > 0) { const tmp = dashConfig.items[idx - 1]; dashConfig.items[idx - 1] = dashConfig.items[idx]; dashConfig.items[idx] = tmp; saveDashConfig(); window.__onModulesOverview(lastOverviewData); }
+          };
+          div.querySelector('[data-mv="1"]').onclick = e => {
+            e.stopPropagation();
+            if (idx < activeItems.length - 1) { const tmp = dashConfig.items[idx + 1]; dashConfig.items[idx + 1] = dashConfig.items[idx]; dashConfig.items[idx] = tmp; saveDashConfig(); window.__onModulesOverview(lastOverviewData); }
+          };
+          div.querySelector('[data-sz]').onclick = e => {
+            e.stopPropagation();
+            it.size = it.size === 2 ? 1 : 2;
+            saveDashConfig();
+            window.__onModulesOverview(lastOverviewData);
+          };
+          div.querySelector('[data-del]').onclick = e => {
+            e.stopPropagation();
+            dashConfig.items = dashConfig.items.filter(x => x.key !== it.key);
+            if (!dashConfig.hidden.includes(it.key)) dashConfig.hidden.push(it.key);
+            saveDashConfig();
+            window.__onModulesOverview(lastOverviewData);
+          };
+        } else {
+          div.onclick = () => send({ cmd: 'modCmd', modId: qt.moduleId, subCmd: qt.cmd || 'quickToggle', data: { tileId: qt.id } });
+        }
         grid.appendChild(div);
       });
+    }
+
+    // Render Add-Widget picker list
+    if (dashEditMode && dashPickerOpen) {
+      const placedSet = new Set(dashConfig.items.map(x => x.key));
+      const avail = allTiles.filter(qt => !placedSet.has(tileKey(qt)));
+      const pHost = $('dashPickerList');
+      pHost.innerHTML = '';
+      if (!avail.length) {
+        pHost.innerHTML = '<div class="empty-box" style="grid-column:span 2;padding:10px">Все доступные виджеты установленных модулей уже на доске.</div>';
+      } else {
+        avail.forEach(qt => {
+          const k = tileKey(qt);
+          const row = document.createElement('div');
+          row.className = 'dash-pick-item';
+          row.innerHTML =
+            '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+              '<div class="qtile-ico" style="width:26px;height:26px"><svg viewBox="0 0 24 24">' + (qt.icon || '') + '</svg></div>' +
+              '<div style="min-width:0"><div style="font-size:12.5px;font-weight:600;color:var(--text-1)"></div><div style="font-size:11px;color:var(--text-3)"></div></div>' +
+            '</div>' +
+            '<button class="btn btn-primary" style="height:24px;padding:0 10px;font-size:11px">+ Добавить</button>';
+          row.querySelector('div[style*="font-weight:600"]').textContent = qt.title;
+          row.querySelector('div[style*="var(--text-3)"]').textContent = qt.meta || qt.moduleId;
+          row.querySelector('button').onclick = () => {
+            dashConfig.hidden = dashConfig.hidden.filter(x => x !== k);
+            dashConfig.items.push({ key: k, size: 1 });
+            saveDashConfig();
+            window.__onModulesOverview(lastOverviewData);
+          };
+          pHost.appendChild(row);
+        });
+      }
     }
 
     const hks = ov.hotkeys || [];
     const hkCard = $('ovHotkeysCard');
     const hkHost = $('ovHotkeysList');
-    hkCard.style.display = hks.length ? 'block' : 'none';
+    hkCard.style.display = (hks.length && dashConfig.showHotkeys !== false) ? 'block' : 'none';
     hkHost.innerHTML = '';
     hks.forEach(h => {
       const r = document.createElement('div');
@@ -1681,6 +2194,10 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     $('swAppCloseToTray').checked = s.AppCloseToTray !== false;
     $('swAppToasts').checked = s.AppShowToasts !== false;
     if (d.dataDir) $('lblAppDataDir').textContent = d.dataDir;
+    if (d.dashboard && typeof d.dashboard === 'object') {
+      dashConfig = d.dashboard;
+      renderSidebarGroups();
+    }
 
     if (d.mods) renderModulesTab(d.mods);
     if (d.modStates) {

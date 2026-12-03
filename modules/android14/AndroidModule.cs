@@ -117,10 +117,7 @@ namespace DeskLite.Modules.Android14
 
         public string GetSidebarDotClass()
         {
-            if (_mgr.IsRunning) return "on";
-            if (_mgr.IsInstallingEnv || _mgr.IsStarting || _mgr.IsBusyApk) return "amber";
-            if (_mgr.IsEnvInstalled) return "cyan";
-            return "";
+            return (_mgr.IsRunning || _mgr.IsStarting) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary() { return new List<HotkeyDisplayInfo>(); }

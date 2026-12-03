@@ -57,7 +57,7 @@ namespace DeskLite.Modules.WifiGuard
             };
         }
 
-        public string GetSidebarDotClass() { return (_wifi.IsAntiFreezeActive || _s.WifiGuardEnabled) ? "on" : ""; }
+        public string GetSidebarDotClass() { return (_wifi.IsAntiFreezeActive || _s.WifiGuardEnabled) ? "on" : "off"; }
         public List<HotkeyDisplayInfo> GetHotkeysSummary() { return new List<HotkeyDisplayInfo>(); }
 
         public void OnCommand(string cmd, Dictionary<string, object> data)

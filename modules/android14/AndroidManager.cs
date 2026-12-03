@@ -775,10 +775,10 @@ namespace DeskLite
 
         private string GetGpuArg()
         {
-            // 0 = Auto (swiftshader_indirect avoids dual-GPU Vulkan crashes and guarantees reliable Quick Boot!)
-            if (_s.AndroidGpuMode == 1) return "angle_indirect";
+            // 0 = Auto (ANGLE Direct3D11 hardware acceleration — smooth 60 FPS on RTX & stable Quick Boot!)
+            if (_s.AndroidGpuMode == 2) return "swiftshader_indirect";
             if (_s.AndroidGpuMode == 3) return "host";
-            return "swiftshader_indirect";
+            return "angle_indirect";
         }
 
         private void ApplyEmulatorEnv(ProcessStartInfo psi)
@@ -991,9 +991,9 @@ namespace DeskLite
 
         private int GetTargetDpi()
         {
-            if (_s.AndroidScreenPreset == 1) return 240;
-            if (_s.AndroidScreenPreset == 2) return 160;
-            return 200;
+            if (_s.AndroidScreenPreset == 1) return 160;
+            if (_s.AndroidScreenPreset == 2) return 200;
+            return 140;
         }
 
         private void ApplyDisplayDensityBlocking()
@@ -1002,8 +1002,8 @@ namespace DeskLite
             {
                 int dpi = GetTargetDpi();
                 RunAdb("-s " + ADB_SERIAL + " shell wm density " + dpi, 5000);
-                // Keep Android font scale crisp & compact (1.0)
-                RunAdb("-s " + ADB_SERIAL + " shell settings put system font_scale 1.0", 5000);
+                // Keep Android font scale crisp & compact for desktop windows
+                RunAdb("-s " + ADB_SERIAL + " shell settings put system font_scale 0.95", 5000);
             }
             catch { }
         }
@@ -1031,9 +1031,10 @@ namespace DeskLite
                     return;
                 }
                 int dpi = GetTargetDpi();
-                int vw = 1120, vh = 720;
-                if (_s.AndroidScreenPreset == 1) { vw = 1280; vh = 800; }
-                else if (_s.AndroidScreenPreset == 2) { vw = 1200; vh = 760; }
+                int vw = 1536, vh = 960;
+                int winW = 1120, winH = 700;
+                if (_s.AndroidScreenPreset == 1) { vw = 1344; vh = 840; }
+                else if (_s.AndroidScreenPreset == 2) { vw = 1200; vh = 750; }
 
                 string winTitle = string.IsNullOrWhiteSpace(displayLabel)
                     ? FormatPackageDisplayName(packageName, packageName)
@@ -1044,7 +1045,8 @@ namespace DeskLite
 
                 string args = "-s " + ADB_SERIAL +
                               " --new-display=" + vw + "x" + vh + "/" + dpi +
-                              " --window-width=" + vw + " --window-height=" + vh +
+                              " --window-width=" + winW + " --window-height=" + winH +
+                              " --max-fps=60 --video-bit-rate=12M" +
                               " --window-title=\"" + winTitle + "\"" +
                               " --start-app=" + packageName +
                               " --no-vd-system-decorations";

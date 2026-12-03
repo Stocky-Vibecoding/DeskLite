@@ -515,6 +515,8 @@ namespace DeskLite
                 { "s", sObj },
                 { "autostart", _isAutostart != null && _isAutostart() },
                 { "dataDir", AppSettings.DataDir },
+                { "dashboard", LoadDashboardJson() },
+                { "sidebar", LoadSidebarJson() },
                 { "mods", new Dictionary<string, object>
                 {
                     { "installed", installedList },
@@ -676,7 +678,60 @@ namespace DeskLite
                     case "modRestartApp":
                         _modules.RequestAppRestart();
                         break;
+                    case "saveDashboard":
+                        if (msg.ContainsKey("data"))
+                            SaveDashboardJson(msg["data"]);
+                        break;
+                    case "saveSidebar":
+                        if (msg.ContainsKey("data"))
+                            SaveSidebarJson(msg["data"]);
+                        break;
                 }
+            }
+            catch { }
+        }
+
+        private string DashboardPath { get { return Path.Combine(AppSettings.DataDir, "dashboard.json"); } }
+        private string SidebarPath { get { return Path.Combine(AppSettings.DataDir, "sidebar.json"); } }
+
+        private object LoadSidebarJson()
+        {
+            try
+            {
+                if (File.Exists(SidebarPath))
+                    return _json.DeserializeObject(File.ReadAllText(SidebarPath, Encoding.UTF8));
+            }
+            catch { }
+            return null;
+        }
+
+        private void SaveSidebarJson(object data)
+        {
+            try
+            {
+                Directory.CreateDirectory(AppSettings.DataDir);
+                File.WriteAllText(SidebarPath, _json.Serialize(data), new UTF8Encoding(false));
+            }
+            catch { }
+        }
+
+        private object LoadDashboardJson()
+        {
+            try
+            {
+                if (File.Exists(DashboardPath))
+                    return _json.DeserializeObject(File.ReadAllText(DashboardPath, Encoding.UTF8));
+            }
+            catch { }
+            return null;
+        }
+
+        private void SaveDashboardJson(object data)
+        {
+            try
+            {
+                Directory.CreateDirectory(AppSettings.DataDir);
+                File.WriteAllText(DashboardPath, _json.Serialize(data), new UTF8Encoding(false));
             }
             catch { }
         }

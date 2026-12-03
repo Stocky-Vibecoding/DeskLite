@@ -107,10 +107,7 @@ namespace DeskLite.Modules.Lsfg
 
         public string GetSidebarDotClass()
         {
-            if (_mgr.IsScalingActive) return "on";
-            if (_mgr.IsCountingDown) return "amber";
-            if (_s.LsfgEnabled && _mgr.EngineMode == LsfgEngineMode.NativeDll) return "cyan";
-            return "";
+            return (_mgr.IsScalingActive || (_s.LsfgEnabled && _mgr.EngineMode == LsfgEngineMode.NativeDll)) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary()

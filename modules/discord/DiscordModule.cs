@@ -59,6 +59,7 @@ namespace DeskLite.Modules.Discord
         private bool _keepAliveInTray = true;
         private bool _alwaysOnTop = false;
         private bool _autoStartBg = false;
+        private int _zoomPct = 85;
         private int _proxyMode = 1; // Default: 1=Auto DeskLite VPN (127.0.0.1:10808) so Discord works out of the box with sing-box
         private string _customProxy = "";
         private int _winX = -1, _winY = -1, _winW = 1200, _winH = 780;
@@ -90,6 +91,7 @@ namespace DeskLite.Modules.Discord
             if (cfg.ContainsKey("keepAliveInTray")) try { _keepAliveInTray = Convert.ToBoolean(cfg["keepAliveInTray"]); } catch { }
             if (cfg.ContainsKey("alwaysOnTop")) try { _alwaysOnTop = Convert.ToBoolean(cfg["alwaysOnTop"]); } catch { }
             if (cfg.ContainsKey("autoStartBg")) try { _autoStartBg = Convert.ToBoolean(cfg["autoStartBg"]); } catch { }
+            if (cfg.ContainsKey("zoomPct")) try { _zoomPct = Math.Max(65, Math.Min(120, Convert.ToInt32(cfg["zoomPct"]))); } catch { }
             if (cfg.ContainsKey("proxyMode")) try { _proxyMode = Convert.ToInt32(cfg["proxyMode"]); } catch { }
             if (cfg.ContainsKey("customProxy")) _customProxy = Convert.ToString(cfg["customProxy"]) ?? "";
             if (cfg.ContainsKey("winX")) try { _winX = Convert.ToInt32(cfg["winX"]); } catch { }
@@ -107,6 +109,7 @@ namespace DeskLite.Modules.Discord
                 { "keepAliveInTray", _keepAliveInTray },
                 { "alwaysOnTop", _alwaysOnTop },
                 { "autoStartBg", _autoStartBg },
+                { "zoomPct", _zoomPct },
                 { "proxyMode", _proxyMode },
                 { "customProxy", _customProxy },
                 { "winX", _winX }, { "winY", _winY }, { "winW", _winW }, { "winH", _winH }
@@ -204,6 +207,7 @@ namespace DeskLite.Modules.Discord
                 c.Settings.AreDefaultContextMenusEnabled = true;
                 c.Settings.AreDevToolsEnabled = false;
                 c.Settings.IsZoomControlEnabled = true;
+                _wv.ZoomFactor = _zoomPct / 100.0;
 
                 c.PermissionRequested += (s, e) =>
                 {
@@ -277,13 +281,29 @@ namespace DeskLite.Modules.Discord
             try
             {
                 string accent = string.IsNullOrWhiteSpace(_s.AppAccentHex) ? "#76E05C" : _s.AppAccentHex;
-                bool oled = _s.AppSurfaceTheme == 1;
+                int theme = _s.AppSurfaceTheme; // 0=Graphite, 1=OLED, 2=Slate
+                string bg0 = theme == 1 ? "#050608" : (theme == 2 ? "#0d131c" : "#0b0d11");
+                string bg1 = theme == 1 ? "#090b0f" : (theme == 2 ? "#111926" : "#11141a");
+                string bg2 = theme == 1 ? "#0f1218" : (theme == 2 ? "#172233" : "#161b23");
                 string css =
-                    "::-webkit-scrollbar{width:7px!important;height:7px!important}" +
-                    "::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.16)!important;border-radius:99px!important}" +
+                    ".theme-dark,.visual-refresh.theme-dark,:root{" +
+                    "--background-primary:" + bg1 + "!important;" +
+                    "--background-secondary:" + bg0 + "!important;" +
+                    "--background-secondary-alt:" + bg0 + "!important;" +
+                    "--background-tertiary:" + bg0 + "!important;" +
+                    "--background-floating:" + bg2 + "!important;" +
+                    "--bg-overlay-2:" + bg1 + "!important;" +
+                    "--bg-base-primary:" + bg1 + "!important;" +
+                    "--bg-base-secondary:" + bg0 + "!important;" +
+                    "--bg-base-tertiary:" + bg0 + "!important;" +
+                    "--channeltextarea-background:" + bg2 + "!important;" +
+                    "--brand-500:" + accent + "!important;" +
+                    "--brand-experiment:" + accent + "!important;" +
+                    "}" +
+                    "::-webkit-scrollbar{width:6px!important;height:6px!important}" +
+                    "::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14)!important;border-radius:99px!important}" +
                     "::-webkit-scrollbar-thumb:hover{background:" + accent + "!important}" +
-                    "::selection{background:" + accent + "44!important}" +
-                    (oled ? ".theme-dark{--background-primary:#080a0f!important;--background-secondary:#0b0d13!important;--background-tertiary:#06080c!important}" : "");
+                    "::selection{background:" + accent + "44!important}";
                 string js =
                     "(function(){var id='desklite-theme-sync';var el=document.getElementById(id);" +
                     "if(!el){el=document.createElement('style');el.id=id;(document.head||document.documentElement).appendChild(el);}" +
@@ -594,6 +614,7 @@ namespace DeskLite.Modules.Discord
                 { "keepAliveInTray", _keepAliveInTray },
                 { "alwaysOnTop", _alwaysOnTop },
                 { "autoStartBg", _autoStartBg },
+                { "zoomPct", _zoomPct },
                 { "proxyMode", _proxyMode },
                 { "customProxy", _customProxy },
                 { "proxyActive", _proxyActuallyUsed },
@@ -621,10 +642,7 @@ namespace DeskLite.Modules.Discord
 
         public string GetSidebarDotClass()
         {
-            if (_poppedOut) return "cyan";
-            if (_initialized) return "on";
-            if (_initializing) return "amber";
-            return "";
+            return (_initialized || _poppedOut) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary()
@@ -712,6 +730,10 @@ namespace DeskLite.Modules.Discord
                                 break;
                             case "keepAliveInTray": _keepAliveInTray = Convert.ToBoolean(v); break;
                             case "autoStartBg": _autoStartBg = Convert.ToBoolean(v); break;
+                            case "zoomPct":
+                                _zoomPct = Math.Max(65, Math.Min(120, Convert.ToInt32(v)));
+                                _host.RunOnUiThread(() => { try { if (_wv != null && !_wv.IsDisposed) _wv.ZoomFactor = _zoomPct / 100.0; } catch { } });
+                                break;
                             case "alwaysOnTop":
                                 _alwaysOnTop = Convert.ToBoolean(v);
                                 _host.RunOnUiThread(() =>

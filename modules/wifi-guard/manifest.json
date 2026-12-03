@@ -1,7 +1,7 @@
 {
   "id": "wifi-guard",
   "name": "Wi-Fi Guard",
-  "version": "2.0.0",
+  "version": "2.1.0",
   "minCoreVersion": "2.0.0",
   "tabOrder": 15,
   "hasTab": false,

@@ -26,6 +26,9 @@ namespace DeskLite.Modules.Voice
             _s = host.Settings;
             AssetManager.RegisterAssetDir(System.IO.Path.Combine(host.GetModuleDir(Id), "assets"));
             _voice = new VoiceChatRouter(_s, _host.HostForm);
+            var cfg = _host.LoadModuleConfig(Id);
+            if (cfg.ContainsKey("talkOverEnabled")) try { _voice.TalkOverEnabled = Convert.ToBoolean(cfg["talkOverEnabled"]); } catch { }
+            if (cfg.ContainsKey("talkOverDuckHp")) try { _voice.TalkOverDuckHeadphones = Convert.ToBoolean(cfg["talkOverDuckHp"]); } catch { }
             _voice.StateChanged += () =>
             {
                 _host.PushModuleState(Id, GetState());
@@ -69,6 +72,9 @@ namespace DeskLite.Modules.Voice
                 { "VoicePhoneChatVol", _s.VoicePhoneChatVol },
                 { "VoiceMicChatVol", _s.VoiceMicChatVol },
                 { "VoiceChatLimiter", _s.VoiceChatLimiter },
+                { "talkOverEnabled", _voice.TalkOverEnabled },
+                { "talkOverDuckHp", _voice.TalkOverDuckHeadphones },
+                { "talkOverActive", _voice.IsTalkOverActive },
                 { "music", _voice.IsMusicModeActive },
                 { "btConnected", _voice.IsBtConnected },
                 { "btConnecting", _voice.IsBtConnecting },
@@ -103,9 +109,7 @@ namespace DeskLite.Modules.Voice
 
         public string GetSidebarDotClass()
         {
-            if (_voice.IsMusicModeActive) return "rose";
-            if (_s.VoiceRouterEnabled && _voice.IsCableInstalled) return "on";
-            return "";
+            return (_s.VoiceRouterEnabled && _voice.IsCableInstalled) ? "on" : "off";
         }
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary()
@@ -175,6 +179,14 @@ namespace DeskLite.Modules.Voice
                             case "VoiceHotkeyHoldMode": _s.VoiceHotkeyHoldMode = Convert.ToBoolean(v); break;
                             case "VoiceMixMicWithMusic": _s.VoiceMixMicWithMusic = Convert.ToBoolean(v); break;
                             case "VoiceChatLimiter": _s.VoiceChatLimiter = Convert.ToBoolean(v); break;
+                            case "talkOverEnabled":
+                                _voice.TalkOverEnabled = Convert.ToBoolean(v);
+                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones } });
+                                break;
+                            case "talkOverDuckHp":
+                                _voice.TalkOverDuckHeadphones = Convert.ToBoolean(v);
+                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones } });
+                                break;
                         }
                         _s.Save();
                         _voice.OnSettingsChanged();
