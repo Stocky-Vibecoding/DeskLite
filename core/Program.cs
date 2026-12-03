@@ -62,6 +62,9 @@ namespace DeskLite
                     try { BeginInvoke(new Action(RestartCleanly)); } catch { }
             };
 
+            _modules.RegisterSharedData("core.uiForm", () => (_webSettingsForm != null && !_webSettingsForm.IsDisposed) ? (object)_webSettingsForm : null);
+            _modules.RegisterSharedData("core.activeTab", () => (_webSettingsForm != null && !_webSettingsForm.IsDisposed) ? (object)_webSettingsForm.ActiveTab : "");
+
             _modules.LoadInstalledModules();
 
             _tray = new NotifyIcon

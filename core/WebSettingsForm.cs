@@ -39,8 +39,11 @@ namespace DeskLite
         private bool _webReady;
         private bool _forceClose;
         private string _pendingTab = "overview";
+        private string _activeTab = "overview";
         private string _injectedSig = "";
         private readonly System.Windows.Forms.Timer _tickTimer;
+
+        public string ActiveTab { get { return _activeTab; } }
 
         private Action _onModulesChanged;
         private Action<string, object> _onModuleState;
@@ -99,6 +102,7 @@ namespace DeskLite
             _modules.FullStateRequested += _onFullStateReq;
 
             HandleCreated += (s, e) => NativeMethods.ApplyDarkTitleBar(Handle);
+            SizeChanged += (s, e) => _modules.DispatchSystemEvent("settingsLayout");
             Shown += (s, e) =>
             {
                 if (_webReady)
@@ -106,6 +110,7 @@ namespace DeskLite
                     PushFullState();
                     PushTelemetry();
                 }
+                _modules.DispatchSystemEvent("settingsShown");
             };
 
             InitWebViewAsync();
@@ -170,6 +175,7 @@ namespace DeskLite
         public void ForceCloseAndDispose()
         {
             _forceClose = true;
+            try { _modules.DispatchSystemEvent("settingsClosing"); } catch { }
             try { _tickTimer.Stop(); _tickTimer.Dispose(); } catch { }
             _modules.ModulesChanged -= _onModulesChanged;
             _modules.ModuleStatePushed -= _onModuleState;
@@ -548,6 +554,14 @@ namespace DeskLite
                         _tickTimer.Start();
                         if (_modules.GetCatalogSnapshot().Count == 0 && !_modules.IsRefreshingCatalog)
                             _modules.RefreshCatalogAsync();
+                        break;
+
+                    case "tabChanged":
+                        if (msg.ContainsKey("tab"))
+                        {
+                            _activeTab = Convert.ToString(msg["tab"]) ?? "overview";
+                            _modules.DispatchSystemEvent("tab:" + _activeTab);
+                        }
                         break;
 
                     case "winDrag":

@@ -49,13 +49,19 @@ jobs:
             "/r:$winmd\Windows.Foundation.winmd", "/r:$winmd\Windows.Devices.winmd", "/r:$winmd\Windows.Media.winmd"
           )
 
+          $wvRefs = @(
+            "/r:$wvDir\Microsoft.Web.WebView2.Core.dll", "/r:$wvDir\Microsoft.Web.WebView2.WinForms.dll"
+          )
+
           $entries = @()
           foreach ($dir in Get-ChildItem "$PWD\modules" -Directory) {
             $mid = $dir.Name
             $st = "$PWD\dist\stage\$mid"
             New-Item -ItemType Directory -Force -Path $st | Out-Null
             $modCs = Get-ChildItem $dir.FullName -Filter "*.cs" | ForEach-Object { $_.FullName }
-            $extra = if ($mid -in @("style","voice")) { $winrtRefs } else { @() }
+            $extra = @()
+            if ($mid -in @("style","voice")) { $extra += $winrtRefs }
+            if ($mid -in @("fluxer","discord")) { $extra += $wvRefs }
             $mArgs = @(
               "/nologo", "/target:library", "/platform:x64", "/optimize+",
               "/out:$st\module.dll",
