@@ -1,0 +1,13 @@
+{
+  "id": "android14",
+  "name": "Android 14",
+  "version": "2.0.1",
+  "minCoreVersion": "2.0.0",
+  "tabOrder": 50,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Нативные окна Android 14 (scrcpy, 200 DPI), ярлыки в Пуск и на стол с иконками (PNG/WebP/Vector), Quick Boot 3–6с и авто-сон в 0 МБ",
+  "iconSvg": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

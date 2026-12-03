@@ -1,0 +1,389 @@
+<div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Генерация кадров</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Встроенный движок LSFG</div><div class="row-desc">Выкл — освобождает Lossless.dll и хоткей для стокового приложения</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgEnabled"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Движок генерации</div></div>
+              <div class="row-ctrl">
+                <select class="select" id="cmbLsfgFg">
+                  <option value="0">Выкл</option>
+                  <option value="1">LSFG 3.1</option>
+                  <option value="2">LSFG 2.3</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Режим LSFG 3.1</div></div>
+              <div class="row-ctrl">
+                <div class="seg" id="segLsfg3Mode">
+                  <button class="seg-btn" data-val="0">Фиксированный</button>
+                  <button class="seg-btn" data-val="1">Адаптивный</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Множитель / Целевой FPS</div></div>
+              <div class="row-ctrl">
+                <select class="select select-sm" id="cmbLsfgMult">
+                  <option value="2">x2</option>
+                  <option value="3">x3</option>
+                  <option value="4">x4</option>
+                </select>
+                <select class="select select-sm" id="cmbLsfgTarget">
+                  <option value="60">60 FPS</option><option value="75">75 FPS</option>
+                  <option value="90">90 FPS</option><option value="100">100 FPS</option>
+                  <option value="120">120 FPS</option><option value="144">144 FPS</option>
+                  <option value="165">165 FPS</option><option value="200">200 FPS</option>
+                  <option value="240">240 FPS</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Flow Scale</div><div class="row-desc">Разрешение оптического потока (50% — выше скорость, 100% — максимум чёткости)</div></div>
+              <div class="row-ctrl">
+                <div class="slider-wrap">
+                  <input type="range" class="range" id="rngLsfgFlow" min="25" max="100" step="5">
+                  <span class="slider-val" id="valLsfgFlow">50%</span>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Режим Performance</div><div class="row-desc">Облегчённая модель расчёта кадров (выкл — чище интерфейс и контуры)</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgPerf"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Счётчик FPS в углу экрана</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgDrawFps"><span class="switch-track"></span></label></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/></svg>Видеокарта, вывод и синхронизация</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Видеокарта (GPU)</div></div>
+              <div class="row-ctrl"><select class="select select-w" id="cmbLsfgGpu"></select></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Экран вывода</div></div>
+              <div class="row-ctrl"><select class="select select-w" id="cmbLsfgDisplay"></select></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">API захвата и очередь кадров</div></div>
+              <div class="row-ctrl">
+                <select class="select select-sm" id="cmbLsfgCapture">
+                  <option value="0">DXGI</option><option value="1">WGC</option><option value="2">GDI</option>
+                </select>
+                <select class="select select-sm" id="cmbLsfgQueue">
+                  <option value="0">Queue 0</option><option value="1">Queue 1</option><option value="2">Queue 2</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Синхронизация и макс. задержка</div></div>
+              <div class="row-ctrl">
+                <select class="select" id="cmbLsfgSync">
+                  <option value="0">Выкл (0 мс)</option><option value="1">По умолчанию</option>
+                  <option value="2">VSync</option><option value="3">1/2 VSync</option>
+                  <option value="4">1/3 VSync</option><option value="5">1/4 VSync</option>
+                </select>
+                <select class="select select-sm" id="cmbLsfgLatency">
+                  <option value="1">Латент. 1</option><option value="2">Латент. 2</option>
+                  <option value="3">Латент. 3</option><option value="4">Латент. 4</option><option value="5">Латент. 5</option>
+                </select>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Масштабирование (Upscaler)</div></div>
+              <div class="row-ctrl">
+                <select class="select select-w" id="cmbLsfgScaleType">
+                  <option value="0">Выкл</option><option value="1">LS1</option><option value="2">AMD FSR</option>
+                  <option value="3">NVIDIA NIS</option><option value="4">SGSR</option><option value="5">Bicubic CAS</option>
+                  <option value="6">Anime4K</option><option value="7">xBR</option><option value="8">Sharp Bilinear</option>
+                  <option value="9">Integer</option><option value="10">Nearest</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>Хоткей, курсор и файлы</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Горячая клавиша LSFG</div><div class="row-desc">Нажмите на поле и задайте любую комбинацию клавиш</div></div>
+              <div class="row-ctrl">
+                <div class="hk-wrap">
+                  <button class="hk-rec" id="hkLsfg" data-hk-key="LsfgCustomHotkey">Ctrl+Alt+S</button>
+                  <button class="btn hk-clear" data-hk-clear="LsfgCustomHotkey" title="Отключить хоткей">×</button>
+                </div>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Ограничить курсор в окне (Clip Cursor)</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgClipCursor"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Скрыть курсор</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgHideCursor"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Поддержка G-Sync / FreeSync и HDR</div></div>
+              <div class="row-ctrl">
+                <span style="font-size:12px;color:var(--text-2)">G-Sync</span>
+                <label class="switch"><input type="checkbox" id="swLsfgGsync"><span class="switch-track"></span></label>
+                <span style="font-size:12px;color:var(--text-2);margin-left:10px">HDR</span>
+                <label class="switch"><input type="checkbox" id="swLsfgHdr"><span class="switch-track"></span></label>
+              </div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Расположение Lossless.dll</div><div class="mono-note" id="lblLsfgPath">Поиск...</div></div>
+              <div class="row-ctrl">
+                <button class="btn" id="btnLsfgPickDir">Папка...</button>
+                <button class="btn" id="btnLsfgReinit">Перезапуск</button>
+                <button class="btn" id="btnLsfgOpenDir">Открыть</button>
+              </div>
+            </div>
+          </div>
+        </div><div class="modal-backdrop" id="lsfgProfileModal">
+  <div class="srv-modal" style="max-width:490px">
+    <div class="srv-modal-head">
+      <div class="srv-modal-title" id="profModalTitle">Редактор профиля LSFG</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn" id="btnProfFromCurrent" title="Подставить текущие параметры LSFG">Взять текущие</button>
+        <button class="btn btn-ico" id="btnProfModalClose">×</button>
+      </div>
+    </div>
+    <div class="card-pad" style="display:flex;flex-direction:column;gap:10px;overflow-y:auto">
+      <input type="hidden" id="profId">
+      <div class="grid-2">
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Название профиля</div>
+          <input type="text" class="input input-full" id="profName" placeholder="Например: Плавный 100">
+        </div>
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Короткий тег (бейдж)</div>
+          <input type="text" class="input input-full" id="profTag" placeholder="100Hz / x2 / HQ" maxlength="8">
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Движок</div>
+          <select class="select" id="profFg" style="width:100%">
+            <option value="0">Выкл</option><option value="1">LSFG 3.1</option><option value="2">LSFG 2.3</option>
+          </select>
+        </div>
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Режим LSFG 3.1</div>
+          <select class="select" id="profMode3" style="width:100%">
+            <option value="0">Фиксированный</option><option value="1">Адаптивный</option>
+          </select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Множитель</div>
+          <select class="select" id="profMult" style="width:100%">
+            <option value="2">x2</option><option value="3">x3</option><option value="4">x4</option>
+          </select>
+        </div>
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Целевой FPS (Adaptive)</div>
+          <select class="select" id="profTarget" style="width:100%">
+            <option value="60">60 FPS</option><option value="75">75 FPS</option><option value="90">90 FPS</option>
+            <option value="100">100 FPS</option><option value="120">120 FPS</option><option value="144">144 FPS</option>
+            <option value="165">165 FPS</option><option value="200">200 FPS</option><option value="240">240 FPS</option>
+          </select>
+        </div>
+      </div>
+      <div class="row" style="padding:4px 0">
+        <div class="row-info"><div class="row-label">Flow Scale</div></div>
+        <div class="row-ctrl">
+          <div class="slider-wrap" style="width:200px">
+            <input type="range" class="range" id="profFlow" min="25" max="100" step="5">
+            <span class="slider-val" id="profFlowVal">50%</span>
+          </div>
+        </div>
+      </div>
+      <div class="row" style="padding:4px 0">
+        <div class="row-info"><div class="row-label">Режим Performance</div></div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="profPerf"><span class="switch-track"></span></label></div>
+      </div>
+      <div class="grid-2">
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">API захвата</div>
+          <select class="select" id="profCap" style="width:100%">
+            <option value="0">DXGI</option><option value="1">WGC</option><option value="2">GDI</option>
+          </select>
+        </div>
+        <div>
+          <div class="row-desc" style="margin-bottom:4px">Очередь / Задержка</div>
+          <div style="display:flex;gap:6px">
+            <select class="select" id="profQueue" style="min-width:0;flex:1">
+              <option value="0">Q0</option><option value="1">Q1</option><option value="2">Q2</option>
+            </select>
+            <select class="select" id="profLat" style="min-width:0;flex:1">
+              <option value="1">L1</option><option value="2">L2</option><option value="3">L3</option><option value="4">L4</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;gap:8px;margin-top:8px;padding-top:10px;border-top:1px solid var(--border)">
+        <button class="btn btn-danger" id="btnProfDelete">Удалить</button>
+        <button class="btn" id="btnProfResetAll" title="Вернуть 3 стандартных профиля">Сброс всех</button>
+        <button class="btn btn-primary" id="btnProfSave" style="margin-left:auto">Сохранить</button>
+      </div>
+    </div>
+  </div>
+</div>
+<script>
+(function(){
+  const M = window.DeskLiteMod;
+  const send = (subCmd, data) => M.send('lsfg', subCmd, data);
+  let cur = null, editId = null, modeFilter = 'all';
+  M.wireHotkeys('lsfg');
+  $('swLsfgEnabled').onchange = e => send('set', { key: 'LsfgEnabled', value: e.target.checked });
+  $('btnLsfgAction').onclick = () => send('toggle');
+  $('btnLsfgReinit').onclick = () => send('reinit');
+  $('btnLsfgPickDir').onclick = () => send('pickDir');
+  $('btnLsfgOpenDir').onclick = () => send('openDir');
+  $('btnLsfgResetProfiles').onclick = () => send('resetProfiles');
+  $('segLsfgFg').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'LsfgFrameGen', value: parseInt(b.dataset.val, 10) }));
+  $('segLsfg3Mode').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'Lsfg3Mode', value: parseInt(b.dataset.val, 10) }));
+  $('segLsfgScaleType').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'LsfgScalingType', value: parseInt(b.dataset.val, 10) }));
+  $('segLsfgSync').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'LsfgSyncMode', value: parseInt(b.dataset.val, 10) }));
+  $('segLsfgCap').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'LsfgCaptureApi', value: parseInt(b.dataset.val, 10) }));
+  $('segLsfgQueue').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('set', { key: 'LsfgQueueTarget', value: parseInt(b.dataset.val, 10) }));
+  const rngM = $('rngLsfgMult'), rngT = $('rngLsfgTarget'), rngF = $('rngLsfgFlow'), rngL = $('rngLsfgLat');
+  rngM.oninput = () => { M.updateRangeFill(rngM); $('lblLsfgMult').textContent = 'x' + rngM.value; };
+  rngM.onchange = () => send('set', { key: 'LsfgMultiplier', value: parseInt(rngM.value, 10) });
+  rngT.oninput = () => { M.updateRangeFill(rngT); $('lblLsfgTarget').textContent = rngT.value + ' FPS'; };
+  rngT.onchange = () => send('set', { key: 'LsfgTargetFps', value: parseInt(rngT.value, 10) });
+  rngF.oninput = () => { M.updateRangeFill(rngF); $('lblLsfgFlow').textContent = rngF.value + '%'; };
+  rngF.onchange = () => send('set', { key: 'LsfgFlowScale', value: parseInt(rngF.value, 10) });
+  rngL.oninput = () => { M.updateRangeFill(rngL); $('lblLsfgLat').textContent = String(rngL.value); };
+  rngL.onchange = () => send('set', { key: 'LsfgMaxFrameLatency', value: parseInt(rngL.value, 10) });
+  $('swLsfgPerf').onchange = e => send('set', { key: 'LsfgPerformance', value: e.target.checked });
+  $('swLsfgFps').onchange = e => send('set', { key: 'LsfgDrawFps', value: e.target.checked });
+  $('swLsfgClip').onchange = e => send('set', { key: 'LsfgClipCursor', value: e.target.checked });
+  $('swLsfgHideCur').onchange = e => send('set', { key: 'LsfgHideCursor', value: e.target.checked });
+  $('swLsfgGsync').onchange = e => send('set', { key: 'LsfgGsyncSupport', value: e.target.checked });
+  $('swLsfgHdr').onchange = e => send('set', { key: 'LsfgHdrSupport', value: e.target.checked });
+  $('cmbLsfgGpu').onchange = e => send('set', { key: 'LsfgGpuId', value: parseInt(e.target.value, 10) });
+  $('cmbLsfgDisp').onchange = e => send('set', { key: 'LsfgDisplayId', value: parseInt(e.target.value, 10) });
+  $('lsfgFilterChips').querySelectorAll('.chip').forEach(ch => {
+    ch.onclick = () => {
+      $('lsfgFilterChips').querySelectorAll('.chip').forEach(x => x.classList.remove('active'));
+      ch.classList.add('active');
+      modeFilter = ch.dataset.f;
+      if (cur) renderProfiles(cur);
+    };
+  });
+  function openModal(p) {
+    editId = p ? p.id : null;
+    $('lsfgModalTitle').textContent = p ? ('Редактировать: ' + p.name) : 'Новый профиль LSFG';
+    $('mProfName').value = p ? p.name : '';
+    $('mProfTag').value = p ? (p.tag || '') : '';
+    $('mProfFg').value = String(p ? p.frameGen : (cur ? cur.LsfgFrameGen : 1));
+    $('mProfMode3').value = String(p ? p.mode3 : (cur ? cur.Lsfg3Mode : 0));
+    $('mProfMult').value = String(p ? p.multiplier : (cur ? cur.LsfgMultiplier : 2));
+    $('mProfTarget').value = String(p ? p.targetFps : (cur ? cur.LsfgTargetFps : 100));
+    $('mProfFlow').value = String(p ? p.flowScale : (cur ? cur.LsfgFlowScale : 50));
+    $('mProfPerf').checked = !!(p ? p.performance : (cur && cur.LsfgPerformance));
+    $('mProfCap').value = String(p ? p.captureApi : (cur ? cur.LsfgCaptureApi : 0));
+    $('mProfQueue').value = String(p ? p.queueTarget : (cur ? cur.LsfgQueueTarget : 1));
+    $('mProfLat').value = String(p ? p.maxFrameLatency : (cur ? cur.LsfgMaxFrameLatency : 3));
+    $('mProfScale').value = String(p ? p.scalingType : (cur ? cur.LsfgScalingType : 0));
+    $('lsfgProfileModal').classList.add('open');
+  }
+  $('btnLsfgNewProfile').onclick = () => openModal(null);
+  $('btnLsfgModalClose').onclick = () => $('lsfgProfileModal').classList.remove('open');
+  $('btnLsfgModalCancel').onclick = () => $('lsfgProfileModal').classList.remove('open');
+  $('btnLsfgModalSave').onclick = () => {
+    send('saveProfile', {
+      profile: {
+        id: editId || '', name: $('mProfName').value.trim() || 'Профиль', tag: $('mProfTag').value.trim(),
+        frameGen: parseInt($('mProfFg').value, 10), mode3: parseInt($('mProfMode3').value, 10),
+        multiplier: parseInt($('mProfMult').value, 10), targetFps: parseInt($('mProfTarget').value, 10),
+        flowScale: parseInt($('mProfFlow').value, 10), performance: $('mProfPerf').checked,
+        captureApi: parseInt($('mProfCap').value, 10), queueTarget: parseInt($('mProfQueue').value, 10),
+        maxFrameLatency: parseInt($('mProfLat').value, 10), scalingType: parseInt($('mProfScale').value, 10)
+      }
+    });
+    $('lsfgProfileModal').classList.remove('open');
+  };
+  function renderProfiles(d) {
+    const host = $('lsfgProfileGrid');
+    host.innerHTML = '';
+    const list = (d.profiles || []).filter(p => {
+      if (modeFilter === 'fixed') return p.frameGen === 1 && p.mode3 === 0;
+      if (modeFilter === 'adaptive') return p.frameGen === 1 && p.mode3 === 1;
+      if (modeFilter === 'lsfg2') return p.frameGen === 2;
+      return true;
+    });
+    list.forEach(p => {
+      const card = document.createElement('div');
+      card.className = 'pcard';
+      const modeLbl = p.frameGen === 0 ? 'OFF' : (p.frameGen === 2 ? ('LSFG 2 x' + p.multiplier) : (p.mode3 === 1 ? ('LSFG 3 Адаптив ' + p.targetFps + 'fps') : ('LSFG 3 Фикс x' + p.multiplier)));
+      card.innerHTML =
+        '<div class="pcard-top"><div><div class="pcard-name"></div><div class="pcard-tag"></div></div><span class="pcard-badge">' + modeLbl + '</span></div>' +
+        '<div class="pcard-specs">Flow <b>' + p.flowScale + '%</b> • ' + (p.performance ? 'Perf' : 'Bal') + '</div>' +
+        '<div class="pcard-foot"><button class="btn btn-primary" data-apply="1" style="flex:1;height:28px;font-size:12px">Применить</button><button class="btn btn-ico" data-edit="1" style="width:28px;height:28px">✎</button><button class="btn btn-danger btn-ico" data-del="1" style="width:28px;height:28px">×</button></div>';
+      card.querySelector('.pcard-name').textContent = p.name;
+      card.querySelector('.pcard-tag').textContent = p.tag || '';
+      card.querySelector('[data-apply]').onclick = () => send('applyProfile', { id: p.id });
+      card.querySelector('[data-edit]').onclick = () => openModal(p);
+      card.querySelector('[data-del]').onclick = () => send('deleteProfile', { id: p.id });
+      host.appendChild(card);
+    });
+  }
+  M.register('lsfg', {
+    onState(d) {
+      if (!d) return;
+      cur = d;
+      $('swLsfgEnabled').checked = !!d.LsfgEnabled;
+      if (!M.isRecording($('hkLsfgToggle'))) $('hkLsfgToggle').textContent = d.hk || 'Ctrl+Alt+S';
+      const licOk = !!d.licenseOk;
+      $('lsfgTitle').textContent = d.active ? ('LSFG активен' + (d.winTitle ? (' • ' + d.winTitle) : '')) : (!licOk ? 'Требуется лицензия Lossless Scaling в Steam' : 'Генерация кадров (LSFG)');
+      $('lsfgDesc').textContent = d.note || '';
+      $('lsfgPill').textContent = !licOk ? 'ЛИЦЕНЗИЯ STEAM' : (d.active ? 'АКТИВЕН' : (d.countdown ? (d.countdownSec + 'С...') : (d.mode === 1 ? 'NATIVE DLL' : 'READY')));
+      $('lsfgPill').style.color = !licOk ? 'var(--rose)' : (d.active ? 'var(--accent)' : 'var(--text-2)');
+      M.setHeroClass('heroLsfg', d.active ? 'active' : (!licOk ? 'rose' : ''));
+      $('btnLsfgAction').disabled = !licOk || !d.LsfgEnabled;
+      $('btnLsfgAction').textContent = !licOk ? 'Нужна лицензия Steam' : (d.active ? 'Остановить (3 с)' : (d.countdown ? ('Отмена (' + d.countdownSec + ')') : 'Запустить (3 с)'));
+      $('lblLsfgPath').textContent = d.dir || 'Не найдено (AppID 993090)';
+      $('lblLsfgVer').textContent = d.ver ? ('v' + d.ver) : '—';
+      M.setSegActive('segLsfgFg', d.LsfgFrameGen || 0, true);
+      M.setSegActive('segLsfg3Mode', d.Lsfg3Mode || 0, true);
+      M.setSegActive('segLsfgScaleType', d.LsfgScalingType || 0, true);
+      M.setSegActive('segLsfgSync', d.LsfgSyncMode || 0, true);
+      M.setSegActive('segLsfgCap', d.LsfgCaptureApi || 0, true);
+      M.setSegActive('segLsfgQueue', d.LsfgQueueTarget || 0, true);
+      const isAdapt = (d.LsfgFrameGen === 1 && d.Lsfg3Mode === 1);
+      $('rowLsfgMult').style.display = isAdapt ? 'none' : 'flex';
+      $('rowLsfgTarget').style.display = isAdapt ? 'flex' : 'none';
+      rngM.value = String(d.LsfgMultiplier || 2); $('lblLsfgMult').textContent = 'x' + rngM.value; M.updateRangeFill(rngM);
+      rngT.value = String(d.LsfgTargetFps || 100); $('lblLsfgTarget').textContent = rngT.value + ' FPS'; M.updateRangeFill(rngT);
+      rngF.value = String(d.LsfgFlowScale || 50); $('lblLsfgFlow').textContent = rngF.value + '%'; M.updateRangeFill(rngF);
+      rngL.value = String(d.LsfgMaxFrameLatency || 3); $('lblLsfgLat').textContent = String(rngL.value); M.updateRangeFill(rngL);
+      $('swLsfgPerf').checked = !!d.LsfgPerformance;
+      $('swLsfgFps').checked = !!d.LsfgDrawFps;
+      $('swLsfgClip').checked = !!d.LsfgClipCursor;
+      $('swLsfgHideCur').checked = !!d.LsfgHideCursor;
+      $('swLsfgGsync').checked = !!d.LsfgGsyncSupport;
+      $('swLsfgHdr').checked = !!d.LsfgHdrSupport;
+      const gpuOpts = [{ v: 0, t: 'Авто (по умолчанию)' }];
+      (d.adapters || []).forEach((a, i) => gpuOpts.push({ v: i + 1, t: (i + 1) + ': ' + a }));
+      M.setOptions($('cmbLsfgGpu'), gpuOpts, d.LsfgGpuId || 0);
+      const dispOpts = [{ v: 0, t: 'Авто (основной / активный)' }];
+      (d.displays || []).forEach((dp, i) => dispOpts.push({ v: i + 1, t: (i + 1) + ': ' + dp }));
+      M.setOptions($('cmbLsfgDisp'), dispOpts, d.LsfgDisplayId || 0);
+      renderProfiles(d);
+    }
+  });
+})();
+</script>

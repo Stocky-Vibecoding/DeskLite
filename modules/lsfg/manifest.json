@@ -1,0 +1,13 @@
+{
+  "id": "lsfg",
+  "name": "LSFG",
+  "version": "2.0.0",
+  "minCoreVersion": "2.0.0",
+  "tabOrder": 30,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Генерация кадров Lossless Scaling (требуется лицензионная копия в Steam, AppID 993090), профили и хоткеи",
+  "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

@@ -1,8 +1,32 @@
 {
   "schema": 1,
   "channel": "free",
-  "generatedAt": "2026-12-03T18:31:35Z",
+  "generatedAt": "2026-12-03T19:04:49Z",
   "modules": [
+    {
+      "id": "android14",
+      "name": "Android 14",
+      "version": "2.0.1",
+      "minCoreVersion": "2.0.0",
+      "description": "Нативные окна Android 14 (scrcpy, 200 DPI), ярлыки в Пуск и на стол с иконками (PNG/WebP/Vector), Quick Boot 3–6с и авто-сон в 0 МБ",
+      "iconSvg": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/android14.zip",
+      "sha256": "1c84afabe07815d29d34008cdd2db34e242c0320dc595036fe9e66b6e3fc5e01",
+      "sizeBytes": 36989
+    },
+    {
+      "id": "lsfg",
+      "name": "LSFG",
+      "version": "2.0.0",
+      "minCoreVersion": "2.0.0",
+      "description": "Генерация кадров Lossless Scaling (требуется лицензионная копия в Steam, AppID 993090), профили и хоткеи",
+      "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/lsfg.zip",
+      "sha256": "af2b125392220f1556286f303a0d6708f6989e4c92cebb1431ed0c9b6f3db080",
+      "sizeBytes": 26536
+    },
     {
       "id": "style",
       "name": "Оформление",
@@ -26,6 +50,18 @@
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/voice.zip",
       "sha256": "7883c4f21cb1238703e0ca704ff2184a497bec6d55d7f4783c511984fec95206",
       "sizeBytes": 1342543
+    },
+    {
+      "id": "vpn",
+      "name": "VPN и сеть",
+      "version": "2.0.0",
+      "minCoreVersion": "2.0.0",
+      "description": "Умная маршрутизация sing-box, подписки, тест пинга и обход игровых лаунчеров",
+      "iconSvg": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>",
+      "channel": "free",
+      "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/vpn.zip",
+      "sha256": "dd400ac18ffeb8cdc134ac2c930f74505944ff9fde43b182b40ff66b939256c8",
+      "sizeBytes": 28352225
     },
     {
       "id": "wifi-guard",

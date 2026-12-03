@@ -1,0 +1,131 @@
+<div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/></svg>Маршрутизация трафика</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Подключать VPN при запуске ПК</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVpnAuto"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Весь трафик через VPN</div><div class="row-desc">Выкл — туннель работает только для заблокированных сайтов и сервисов</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVpnAll"><span class="switch-track"></span></label></div>
+            </div>
+            <div class="row">
+              <div class="row-info"><div class="row-label">Игры и Steam напрямую</div><div class="row-desc">Исключает игровые процессы из туннеля для нулевой прибавки к пингу</div></div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVpnBypassGames"><span class="switch-track"></span></label></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head">
+            <div class="card-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Сервер и подписка</div>
+            <span class="mono-note" id="lblVpnSubInfo">Загрузка серверов...</span>
+          </div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info"><div class="row-label">Активный сервер</div><div class="row-desc">Нажмите, чтобы открыть список серверов и замерить задержку</div></div>
+              <div class="row-ctrl">
+                <button class="srv-trigger" id="btnOpenVpnServers">
+                  <span class="srv-trigger-name" id="lblVpnSelectedName">Авто — лучший пинг</span>
+                  <span class="srv-trigger-right">
+                    <span class="ping-pill" id="lblVpnSelectedPing">—</span>
+                    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="9 18 15 12 9 6"/></svg>
+                  </span>
+                </button>
+                <button class="btn" id="btnVpnPing">Пинг</button>
+              </div>
+            </div>
+            <div class="row" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 0">
+              <div class="row-label">Ссылка подписки (sing-box JSON / VLESS / Hysteria2)</div>
+              <div style="display:flex;gap:8px">
+                <input type="text" class="input input-full" id="txtVpnSubUrl" placeholder="https://...">
+                <button class="btn btn-primary" id="btnVpnSaveSub">Обновить</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-head"><div class="card-title"><svg viewBox="0 0 24 24"><path d="M5 12.55a11 11 0 0 1 14.08 0"/><path d="M8.53 16.11a6 6 0 0 1 6.95 0"/><line x1="12" y1="20" x2="12.01" y2="20"/></svg>Wi-Fi Анти-фриз</div></div>
+          <div class="card-body">
+            <div class="row">
+              <div class="row-info">
+                <div class="row-label">Блокировка фонового сканирования Wi-Fi</div>
+                <div class="row-desc" id="lblWifiStatusNet">Отключает периодический поиск сетей Windows для ровного пинга</div>
+              </div>
+              <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swWifiGuardNet"><span class="switch-track"></span></label></div>
+            </div>
+          </div>
+        </div><div class="modal-backdrop" id="vpnServerModal">
+  <div class="srv-modal">
+    <div class="srv-modal-head">
+      <div class="srv-modal-title" id="vpnModalTitle">Серверы VPN</div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-primary" id="btnVpnModalPing">Пинг всех</button>
+        <button class="btn btn-ico" id="btnVpnModalClose" title="Закрыть">×</button>
+      </div>
+    </div>
+    <div class="srv-modal-bar">
+      <input type="text" class="input input-full" id="txtVpnSearch" placeholder="Поиск по стране или названию сервера...">
+    </div>
+    <div class="srv-modal-list" id="vpnServerList"></div>
+  </div>
+</div>
+<script>
+(function(){
+  const M = window.DeskLiteMod;
+  const send = (subCmd, data) => M.send('vpn', subCmd, data);
+  let cur = null;
+  $('btnVpnToggle').onclick = () => send('toggle');
+  $('btnVpnPing').onclick = () => send('ping');
+  $('btnVpnServers').onclick = () => { if (cur) renderServers(cur); $('vpnServerModal').classList.add('open'); };
+  $('btnVpnModalClose').onclick = () => $('vpnServerModal').classList.remove('open');
+  $('btnVpnSub').onclick = () => send('refreshSub', { url: $('txtVpnSub').value.trim() });
+  $('swVpnAuto').onchange = e => send('set', { key: 'VpnAutoConnect', value: e.target.checked });
+  $('swVpnAll').onchange = e => send('set', { key: 'VpnRouteAllTraffic', value: e.target.checked });
+  $('swVpnGames').onchange = e => send('set', { key: 'VpnBypassGames', value: e.target.checked });
+  function renderServers(d) {
+    const list = $('vpnServerList');
+    list.innerHTML = '';
+    const autoRow = document.createElement('div');
+    autoRow.className = 'srv-item' + ((!d.VpnSelectedServer || d.VpnSelectedServer === 'auto') ? ' active' : '');
+    autoRow.innerHTML = '<div><div class="srv-name">Авто-выбор лучшего узла</div><div class="srv-proto">Минимальная задержка</div></div><span class="srv-ping fast">AUTO</span>';
+    autoRow.onclick = () => { send('selectServer', { tag: 'auto' }); $('vpnServerModal').classList.remove('open'); };
+    list.appendChild(autoRow);
+    (d.nodes || []).forEach(n => {
+      const row = document.createElement('div');
+      row.className = 'srv-item' + (d.VpnSelectedServer === n.tag ? ' active' : '');
+      const cls = n.ping > 0 && n.ping < 120 ? 'fast' : (n.ping >= 120 ? 'mid' : '');
+      row.innerHTML = '<div><div class="srv-name"></div><div class="srv-proto"></div></div><span class="srv-ping ' + cls + '">' + (n.ping > 0 ? (n.ping + ' мс') : '—') + '</span>';
+      row.querySelector('.srv-name').textContent = n.tag;
+      row.querySelector('.srv-proto').textContent = n.proto || '';
+      row.onclick = () => { send('selectServer', { tag: n.tag }); $('vpnServerModal').classList.remove('open'); };
+      list.appendChild(row);
+    });
+  }
+  M.register('vpn', {
+    onState(d) {
+      if (!d) return;
+      cur = d;
+      $('vpnTitle').textContent = d.connected ? ('Подключён • ' + (d.server || '')) : (d.connecting ? 'Подключение...' : 'Smart VPN');
+      $('vpnDesc').textContent = d.statusText || '';
+      $('vpnPill').textContent = d.connecting ? 'ПОДКЛ...' : (d.connected ? 'ОНЛАЙН' : 'ВЫКЛ');
+      $('vpnPill').style.color = d.connected ? 'var(--accent)' : 'var(--text-2)';
+      M.setHeroClass('heroVpn', d.connected ? 'active' : '');
+      $('btnVpnToggle').disabled = !!d.connecting;
+      $('btnVpnToggle').textContent = d.connected ? 'Отключить' : (d.connecting ? 'Подключение...' : 'Подключить');
+      $('btnVpnPing').disabled = !!d.testingPing;
+      $('btnVpnServers').textContent = 'Узлы (' + ((d.nodes && d.nodes.length) || 0) + ')';
+      $('lblVpnSrv').textContent = d.VpnSelectedServer || 'auto';
+      $('lblVpnPing').textContent = d.ping > 0 ? (d.ping + ' мс') : '—';
+      if (document.activeElement !== $('txtVpnSub')) $('txtVpnSub').value = d.VpnSubscriptionUrl || '';
+      $('btnVpnSub').disabled = !!d.refreshing;
+      $('lblVpnSubMsg').textContent = d.subFeedback || '';
+      $('swVpnAuto').checked = !!d.VpnAutoConnect;
+      $('swVpnAll').checked = !!d.VpnRouteAllTraffic;
+      $('swVpnGames').checked = !!d.VpnBypassGames;
+      if ($('vpnServerModal').classList.contains('open')) renderServers(d);
+    }
+  });
+})();
+</script>

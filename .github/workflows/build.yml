@@ -1,4 +1,4 @@
-name: Build DeskLite Core & Free Modules
+name: Build DeskLite Core & Base Modules
 
 on:
   push:
@@ -17,7 +17,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Compile DeskLite.exe Core & Free Modules
+      - name: Compile DeskLite.exe Core & Base Modules
         shell: pwsh
         run: |
           $csc = "C:\Windows\Microsoft.NET\Framework64\v4.0.30319\csc.exe"
@@ -70,6 +70,13 @@ jobs:
             Copy-Item "$($dir.FullName)\ui.html" "$st\ui.html"
             if (Test-Path "$($dir.FullName)\assets") { Copy-Item -Recurse "$($dir.FullName)\assets" "$st\assets" }
 
+            if ($mid -eq "vpn" -and -not (Test-Path "$st\assets\DeskLiteVpnPack.zip")) {
+              try {
+                New-Item -ItemType Directory -Force -Path "$st\assets" | Out-Null
+                Invoke-WebRequest -Uri "https://github.com/${{ github.repository }}/releases/download/v2.0.0/DeskLiteVpnPack.zip" -OutFile "$st\assets\DeskLiteVpnPack.zip"
+              } catch {}
+            }
+
             $zip = "$PWD\dist\releases\$mid.zip"
             Compress-Archive -Path "$st\*" -DestinationPath $zip -Force
             $sha = (Get-FileHash $zip -Algorithm SHA256).Hash.ToLowerInvariant()
@@ -88,7 +95,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v2.0.0
-          name: DeskLite v2.0.0 (Modular Core & Free Modules)
+          name: DeskLite v2.0.0 (Core & Base Modules)
           files: dist/releases/*
 
       - name: Commit updated registry.json

@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ru">
 <head>
 <meta charset="UTF-8">
@@ -1127,7 +1127,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 
 <script>
 (function() {
-  const $ = id => document.getElementById(id);
+  const $ = id => document.getElementById(id); window.$ = $;
   const send = obj => {
     try { window.chrome.webview.postMessage(JSON.stringify(obj)); } catch (e) {}
   };
