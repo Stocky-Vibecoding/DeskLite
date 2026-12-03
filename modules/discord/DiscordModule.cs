@@ -181,7 +181,11 @@ namespace DeskLite.Modules.Discord
                 string dataDir = Path.Combine(_host.DataDir, "webview_discord");
                 Directory.CreateDirectory(dataDir);
 
-                var argSb = new StringBuilder("--autoplay-policy=no-user-gesture-required");
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber so ISP DPI does not TCP-reset Cloudflare sites
+                var argSb = new StringBuilder(
+                    "--autoplay-policy=no-user-gesture-required " +
+                    "--disable-quic " +
+                    "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
                 string proxy = ResolveProxyArg();
                 if (!string.IsNullOrEmpty(proxy))
                     argSb.Append(" --proxy-server=\"").Append(proxy).Append("\"");

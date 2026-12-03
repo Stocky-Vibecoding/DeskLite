@@ -196,7 +196,11 @@ namespace DeskLite.Modules.Fluxer
                 string dataDir = Path.Combine(_host.DataDir, "webview_fluxer");
                 Directory.CreateDirectory(dataDir);
 
-                var argSb = new StringBuilder("--autoplay-policy=no-user-gesture-required");
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber so ISP DPI does not TCP-reset Cloudflare sites
+                var argSb = new StringBuilder(
+                    "--autoplay-policy=no-user-gesture-required " +
+                    "--disable-quic " +
+                    "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
                 string proxy = ResolveProxyArg();
                 if (!string.IsNullOrEmpty(proxy))
                     argSb.Append(" --proxy-server=\"").Append(proxy).Append("\"");
@@ -247,7 +251,11 @@ namespace DeskLite.Modules.Fluxer
                         {
                             Uri target = new Uri(uri);
                             Uri cur = new Uri(NormalizeServerUrl(_serverUrl));
-                            if (!string.Equals(target.Host, cur.Host, StringComparison.OrdinalIgnoreCase))
+                            string host = target.Host.ToLowerInvariant();
+                            bool isAuthOrCaptcha = host.Contains("google.com") || host.Contains("cloudflare") ||
+                                                   host.Contains("hcaptcha") || host.Contains("turnstile") ||
+                                                   host.Contains("fluxer") || uri.IndexOf("oauth", StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (!string.Equals(host, cur.Host, StringComparison.OrdinalIgnoreCase) && !isAuthOrCaptcha)
                             {
                                 e.Handled = true;
                                 Process.Start(new ProcessStartInfo { FileName = uri, UseShellExecute = true });

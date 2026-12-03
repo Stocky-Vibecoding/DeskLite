@@ -850,10 +850,49 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.045);
 }
 .src-row:last-child { border-bottom: none; }
-/* Unified Green/Red Sidebar Dots */
-.nav-dot { width: 7px !important; height: 7px !important; border-radius: 50%; margin-left: auto; background: #ef4444 !important; box-shadow: 0 0 6px rgba(239,68,68,0.45) !important; transition: background 0.2s, box-shadow 0.2s; }
-.nav-dot.on { background: #22c55e !important; box-shadow: 0 0 8px rgba(34,197,94,0.6) !important; }
-.nav-dot.off { background: #ef4444 !important; box-shadow: 0 0 6px rgba(239,68,68,0.45) !important; }
+/* Sleek Accent Light-Strip & Icon Glow for Active Modules (no red traffic-light dots) */
+.nav-item { position: relative; transition: background 0.16s, color 0.16s; }
+.nav-item.mod-live {
+  background: linear-gradient(90deg, transparent 45%, rgba(var(--accent-rgb), 0.085) 100%);
+  color: var(--text-1);
+}
+.nav-item.mod-live.active {
+  background: var(--accent-dim);
+}
+.nav-item.mod-live svg {
+  color: var(--accent);
+  filter: drop-shadow(0 0 6px rgba(var(--accent-rgb), 0.55));
+  transition: color 0.2s, filter 0.2s;
+}
+.nav-dot {
+  margin-left: auto;
+  width: 3px !important;
+  height: 5px !important;
+  border-radius: 99px !important;
+  background: rgba(255,255,255,0.12) !important;
+  box-shadow: none !important;
+  transition: height 0.22s cubic-bezier(.2,.8,.2,1), background 0.2s, box-shadow 0.2s, opacity 0.2s;
+}
+.nav-item:hover .nav-dot.off {
+  height: 9px !important;
+  background: rgba(255,255,255,0.28) !important;
+}
+.nav-dot.on {
+  width: 3px !important;
+  height: 14px !important;
+  background: var(--accent) !important;
+  box-shadow: 0 0 9px var(--accent), 0 0 3px var(--accent) !important;
+  animation: navBarPulse 2.6s ease-in-out infinite;
+}
+.nav-dot.off {
+  height: 5px !important;
+  background: rgba(255,255,255,0.11) !important;
+  box-shadow: none !important;
+}
+@keyframes navBarPulse {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.62; }
+}
 
 /* Titlebar contextual module actions (Fluxer/Discord) */
 .tb-mod-actions { display: none; align-items: center; gap: 5px; margin-left: auto; margin-right: 10px; }
@@ -2032,13 +2071,15 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     if (!ov) return;
     lastOverviewData = ov;
 
-    // Unified Green/Red sidebar status dots
+    // Sleek Accent Light-Strip & Icon Glow for Active Modules
     const dots = ov.dots || {};
     document.querySelectorAll('.nav-dot[id^="dotMod-"]').forEach(el => {
       const id = el.id.replace('dotMod-', '');
       const v = (dots[id] || '').toLowerCase();
       const isOn = (v === 'on' || v === 'active' || v === 'rose');
       el.className = 'nav-dot ' + (isOn ? 'on' : 'off');
+      const btn = el.closest('.nav-item');
+      if (btn) btn.classList.toggle('mod-live', isOn);
     });
 
     const allTiles = ov.tiles || [];
