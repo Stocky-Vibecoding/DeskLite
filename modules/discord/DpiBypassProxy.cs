@@ -210,23 +210,67 @@ namespace DeskLite.Modules.Discord
 
         private static TcpClient ConnectWithTimeout(string host, int port, int timeoutMs)
         {
-            var tc = new TcpClient();
+            IPAddress[] addrs = null;
             try
             {
-                var ar = tc.BeginConnect(host, port, null, null);
-                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                var all = Dns.GetHostAddresses(host);
+                var v4 = new System.Collections.Generic.List<IPAddress>();
+                foreach (var a in all)
                 {
-                    try { tc.Close(); } catch { }
-                    return null;
+                    if (a.AddressFamily == AddressFamily.InterNetwork)
+                        v4.Add(a);
                 }
-                tc.EndConnect(ar);
-                return tc;
+                addrs = v4.Count > 0 ? v4.ToArray() : all;
             }
-            catch
+            catch { }
+
+            if (addrs == null || addrs.Length <= 1)
             {
-                try { tc.Close(); } catch { }
-                return null;
+                var tc = new TcpClient();
+                try
+                {
+                    var ar = tc.BeginConnect(host, port, null, null);
+                    if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) { try { tc.Close(); } catch { } return null; }
+                    tc.EndConnect(ar);
+                    return tc;
+                }
+                catch { try { tc.Close(); } catch { } return null; }
             }
+
+            // Happy Eyeballs: race all resolved IPs in parallel and pick the first live unblocked IP
+            TcpClient winner = null;
+            object gate = new object();
+            int pending = addrs.Length;
+            using (var ready = new ManualResetEventSlim(false))
+            {
+                foreach (var ip in addrs)
+                {
+                    var targetIp = ip;
+                    ThreadPool.QueueUserWorkItem(_ =>
+                    {
+                        var tc = new TcpClient(targetIp.AddressFamily);
+                        try
+                        {
+                            var ar = tc.BeginConnect(targetIp, port, null, null);
+                            if (ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                            {
+                                tc.EndConnect(ar);
+                                bool took = false;
+                                lock (gate)
+                                {
+                                    if (winner == null) { winner = tc; took = true; }
+                                }
+                                if (took) { ready.Set(); return; }
+                            }
+                        }
+                        catch { }
+                        try { tc.Close(); } catch { }
+                        if (Interlocked.Decrement(ref pending) == 0) ready.Set();
+                    });
+                }
+                ready.Wait(timeoutMs);
+            }
+            return winner;
         }
 
         private static void RelayBidirectional(NetworkStream a, NetworkStream b)
