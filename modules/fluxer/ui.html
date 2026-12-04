@@ -56,21 +56,6 @@
         </div>
         <div class="row">
           <div class="row-info">
-            <div class="row-label">Масштаб интерфейса Fluxer</div>
-            <div class="row-desc">По умолчанию 85% — компактно, как в нативном десктопном клиенте</div>
-          </div>
-          <div class="row-ctrl">
-            <select class="select" id="cmbFlxZoom" style="min-width:110px">
-              <option value="75">75%</option>
-              <option value="80">80%</option>
-              <option value="85">85%</option>
-              <option value="90">90%</option>
-              <option value="100">100%</option>
-            </select>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info">
             <div class="row-label">Перекраска интерфейса под тему DeskLite</div>
             <div class="row-desc">Подстраивает фоны, сайдбар, скроллбар и акцент под палитру DeskLite (Графит / OLED / Сланец)</div>
           </div>
@@ -93,14 +78,15 @@
         </div>
         <div class="row">
           <div class="row-info">
-            <div class="row-label">Прокси-маршрутизация только для Fluxer</div>
-            <div class="row-desc">Можно пустить через локальный порт DeskLite VPN (127.0.0.1:10808) или свой прокси</div>
+            <div class="row-label">Подключение и обход блокировок (DPI)</div>
+            <div class="row-desc">Встроенный обход DPI работает без VPN; при включённом DeskLite VPN можно пустить через него</div>
           </div>
           <div class="row-ctrl">
-            <select class="select" id="cmbFlxProxy" style="min-width:195px">
-              <option value="0">Прямое соединение</option>
-              <option value="1">Авто DeskLite VPN (10808)</option>
+            <select class="select" id="cmbFlxProxy" style="min-width:225px">
+              <option value="0">Встроенный обход DPI (без VPN)</option>
+              <option value="1">Авто DeskLite VPN → обход DPI</option>
               <option value="2">Свой прокси (HTTP/SOCKS5)</option>
+              <option value="3">Прямое соединение</option>
             </select>
           </div>
         </div>

@@ -44,6 +44,7 @@ namespace DeskLite.Modules.Fluxer
         private Form _popForm;
         private Panel _popBody;
         private Button _btnPopPin;
+        private LocalDpiBypassProxy _dpiProxy;
 
         private bool _initialized;
         private bool _initializing;
@@ -152,8 +153,24 @@ namespace DeskLite.Modules.Fluxer
             return false;
         }
 
+        private string StartDpiBypass()
+        {
+            if (_dpiProxy == null) _dpiProxy = new LocalDpiBypassProxy();
+            if (_dpiProxy.EnsureStarted())
+            {
+                _proxyActuallyUsed = true;
+                return _dpiProxy.ProxyUrl;
+            }
+            _proxyActuallyUsed = false;
+            return "";
+        }
+
         private string ResolveProxyArg()
         {
+            if (_proxyMode == 0)
+            {
+                return StartDpiBypass();
+            }
             if (_proxyMode == 1)
             {
                 if (IsLocalProxyPortOpen(10808))
@@ -161,8 +178,8 @@ namespace DeskLite.Modules.Fluxer
                     _proxyActuallyUsed = true;
                     return "http://127.0.0.1:10808";
                 }
-                _proxyActuallyUsed = false;
-                return "";
+                // Automatic fallback to built-in DPI bypass when DeskLite VPN is off!
+                return StartDpiBypass();
             }
             if (_proxyMode == 2 && !string.IsNullOrWhiteSpace(_customProxy))
             {
@@ -863,6 +880,7 @@ namespace DeskLite.Modules.Fluxer
 
         public void Dispose()
         {
+            try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
             _host.RunOnUiThread(() =>
             {
                 try { if (_hkWin != null) { NativeMethods.UnregisterHotKey(_hkWin.Handle, HK_POPOUT); _hkWin.Dispose(); _hkWin = null; } } catch { }

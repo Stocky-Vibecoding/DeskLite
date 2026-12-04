@@ -44,6 +44,7 @@ namespace DeskLite.Modules.Discord
         private Form _popForm;
         private Panel _popBody;
         private Button _btnPopPin;
+        private LocalDpiBypassProxy _dpiProxy;
 
         private bool _initialized;
         private bool _initializing;
@@ -60,7 +61,7 @@ namespace DeskLite.Modules.Discord
         private bool _alwaysOnTop = false;
         private bool _autoStartBg = false;
         private int _zoomPct = 85;
-        private int _proxyMode = 1; // Default: 1=Auto DeskLite VPN (127.0.0.1:10808) so Discord works out of the box with sing-box
+        private int _proxyMode = 0; // 0=Built-in DPI Bypass (no VPN!), 1=Auto DeskLite VPN (10808 -> DPI Bypass), 2=Custom, 3=Direct
         private string _customProxy = "";
         private int _winX = -1, _winY = -1, _winW = 1200, _winH = 780;
 
@@ -147,8 +148,24 @@ namespace DeskLite.Modules.Discord
             return false;
         }
 
+        private string StartDpiBypass()
+        {
+            if (_dpiProxy == null) _dpiProxy = new LocalDpiBypassProxy();
+            if (_dpiProxy.EnsureStarted())
+            {
+                _proxyActuallyUsed = true;
+                return _dpiProxy.ProxyUrl;
+            }
+            _proxyActuallyUsed = false;
+            return "";
+        }
+
         private string ResolveProxyArg()
         {
+            if (_proxyMode == 0)
+            {
+                return StartDpiBypass();
+            }
             if (_proxyMode == 1)
             {
                 if (IsLocalProxyPortOpen(10808))
@@ -156,8 +173,8 @@ namespace DeskLite.Modules.Discord
                     _proxyActuallyUsed = true;
                     return "http://127.0.0.1:10808";
                 }
-                _proxyActuallyUsed = false;
-                return "";
+                // Automatic fallback to built-in DPI bypass when DeskLite VPN is off!
+                return StartDpiBypass();
             }
             if (_proxyMode == 2 && !string.IsNullOrWhiteSpace(_customProxy))
             {
@@ -811,6 +828,7 @@ namespace DeskLite.Modules.Discord
 
         public void Dispose()
         {
+            try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
             _host.RunOnUiThread(() =>
             {
                 try { if (_hkWin != null) { NativeMethods.UnregisterHotKey(_hkWin.Handle, HK_POPOUT); _hkWin.Dispose(); _hkWin = null; } } catch { }
