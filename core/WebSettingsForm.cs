@@ -185,6 +185,13 @@ namespace DeskLite
             _webReady = false;
             try { if (_web != null) { _web.Dispose(); _web = null; } } catch { }
             try { Close(); Dispose(); } catch { }
+            try
+            {
+                GC.Collect(2, GCCollectionMode.Forced, false);
+                GC.WaitForPendingFinalizers();
+                NativeMethods.SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
+            }
+            catch { }
         }
 
         private async void InitWebViewAsync()
@@ -192,12 +199,16 @@ namespace DeskLite
             try
             {
                 WebViewBootstrap.EnsureNativeLoader();
-                var env = await CoreWebView2Environment.CreateAsync(null, WebViewBootstrap.WebViewUserDataDir);
+                var envOpts = new CoreWebView2EnvironmentOptions(
+                    "--disable-gpu --disable-background-networking --disable-component-update " +
+                    "--disable-sync --disable-extensions --disable-default-apps --no-first-run");
+                var env = await CoreWebView2Environment.CreateAsync(null, WebViewBootstrap.WebViewUserDataDir, envOpts);
                 if (IsDisposed || _web == null) return;
                 await _web.EnsureCoreWebView2Async(env);
                 if (IsDisposed || _web == null || _web.CoreWebView2 == null) return;
 
                 var c = _web.CoreWebView2;
+                try { c.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low; } catch { }
                 c.Settings.AreDefaultContextMenusEnabled = false;
                 c.Settings.AreDevToolsEnabled = false;
                 c.Settings.IsStatusBarEnabled = false;

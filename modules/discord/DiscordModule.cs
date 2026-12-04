@@ -45,6 +45,7 @@ namespace DeskLite.Modules.Discord
         private Panel _popBody;
         private Button _btnPopPin;
         private LocalDpiBypassProxy _dpiProxy;
+        private System.Threading.Timer _suspendTimer;
 
         private bool _initialized;
         private bool _initializing;
@@ -198,10 +199,16 @@ namespace DeskLite.Modules.Discord
                 string dataDir = Path.Combine(_host.DataDir, "webview_discord");
                 Directory.CreateDirectory(dataDir);
 
-                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber so ISP DPI does not TCP-reset Cloudflare sites
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + strict RAM budget for Chromium WebView2
                 var argSb = new StringBuilder(
                     "--autoplay-policy=no-user-gesture-required " +
                     "--disable-quic " +
+                    "--js-flags=--max-old-space-size=256 " +
+                    "--renderer-process-limit=2 " +
+                    "--disable-background-networking " +
+                    "--disable-component-update " +
+                    "--disable-domain-reliability " +
+                    "--disable-gpu-shader-disk-cache " +
                     "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
                 string proxy = ResolveProxyArg();
                 if (!string.IsNullOrEmpty(proxy))
@@ -345,6 +352,26 @@ namespace DeskLite.Modules.Discord
             return "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "") + "\"";
         }
 
+        private void CancelSuspendTimer()
+        {
+            var t = System.Threading.Interlocked.Exchange(ref _suspendTimer, null);
+            if (t != null) { try { t.Dispose(); } catch { } }
+        }
+
+        private void WakeWebViewMemory()
+        {
+            CancelSuspendTimer();
+            try
+            {
+                if (_wv != null && !_wv.IsDisposed && _wv.CoreWebView2 != null)
+                {
+                    if (_wv.CoreWebView2.IsSuspended) _wv.CoreWebView2.Resume();
+                    _wv.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                }
+            }
+            catch { }
+        }
+
         private void ParkWebView()
         {
             if (_wv == null || _wv.IsDisposed) return;
@@ -358,6 +385,28 @@ namespace DeskLite.Modules.Discord
                     _wv.Bounds = new Rectangle(0, 0, 1, 1);
                     _host.HostForm.Controls.Add(_wv);
                 }
+                if (_wv.CoreWebView2 != null)
+                {
+                    // Immediately drop Chromium renderer RAM target without breaking voice calls / WebSocket
+                    _wv.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                    CancelSuspendTimer();
+                    _suspendTimer = new System.Threading.Timer(_ =>
+                    {
+                        CancelSuspendTimer();
+                        _host.RunOnUiThread(async () =>
+                        {
+                            try
+                            {
+                                if (_wv == null || _wv.IsDisposed || _wv.Visible || _wv.CoreWebView2 == null) return;
+                                // Never suspend if a voice call / audio stream is active!
+                                if (_wv.CoreWebView2.IsDocumentPlayingAudio) return;
+                                if (!_wv.CoreWebView2.IsSuspended)
+                                    await _wv.CoreWebView2.TrySuspendAsync();
+                            }
+                            catch { }
+                        });
+                    }, null, 45000, System.Threading.Timeout.Infinite);
+                }
             }
             catch { }
         }
@@ -368,6 +417,7 @@ namespace DeskLite.Modules.Discord
 
             if (_poppedOut && _popForm != null && !_popForm.IsDisposed && _popBody != null)
             {
+                WakeWebViewMemory();
                 if (_wv.Parent != _popBody)
                 {
                     if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
@@ -382,6 +432,7 @@ namespace DeskLite.Modules.Discord
             Form uiForm = _host.GetSharedData("core.uiForm") as Form;
             if (_tabActive && !_settingsOpen && _hasVp && uiForm != null && !uiForm.IsDisposed && uiForm.Visible && _vpW > 40 && _vpH > 40 && _vpVw > 0 && _vpVh > 0)
             {
+                WakeWebViewMemory();
                 double sx = (double)uiForm.ClientSize.Width / _vpVw;
                 double sy = (double)uiForm.ClientSize.Height / _vpVh;
                 int px = (int)Math.Round(_vpX * sx) + 1;
@@ -592,6 +643,7 @@ namespace DeskLite.Modules.Discord
 
         private void UnloadWebView()
         {
+            CancelSuspendTimer();
             _host.RunOnUiThread(() =>
             {
                 if (_popForm != null && !_popForm.IsDisposed)
