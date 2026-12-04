@@ -3,114 +3,114 @@
     <div class="page-title">Android 14</div>
     <div class="page-sub">Нативные окна APK без фонового эмулятора • Quick Boot и авто-сон в 0 МБ</div>
   </div>
-  <button class="btn btn-gear" id="btnAndSettings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    <span class="gear-lbl">Настройки</span>
+</div>
+
+<div class="hero" id="heroAndroid">
+  <div class="hero-left">
+    <div class="hero-ico">
+      <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
+    </div>
+    <div>
+      <div class="hero-title" id="andTitle">Android 14</div>
+      <div class="hero-desc" id="andDesc">0 МБ ОЗУ в простое</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <span class="hero-pill" id="andPill">ГОТОВ</span>
+    <button class="btn btn-primary btn-lg" id="btnAndSetup" style="display:none">Установить</button>
+    <button class="btn btn-danger btn-lg" id="btnAndCancel" style="display:none">Отмена</button>
+    <button class="btn btn-primary btn-lg" id="btnAndStart">Запустить</button>
+    <button class="btn btn-lg" id="btnAndPlay">Play Маркет</button>
+    <button class="btn btn-danger btn-lg" id="btnAndStop" style="display:none">Остановить</button>
+  </div>
+</div>
+
+<div class="progress-wrap" id="andProgressBox" style="margin-bottom:14px">
+  <div class="progress-meta"><span id="andProgText">Загрузка...</span><span id="andProgPct">0%</span></div>
+  <div class="progress-track"><div class="progress-fill" id="andProgFill" style="width:0%"></div></div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Установленные приложения</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-primary" id="btnAndInstallApk">Установить .apk</button>
+      <button class="btn" id="btnAndFullEmu" title="Открыть полное окно Android">Экран</button>
+      <button class="btn btn-ico" id="btnAndRefreshApps" title="Обновить список и иконки">
+        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="app-list" id="andAppsList">
+      <div class="empty-box">Установленных APK-приложений пока нет. Нажмите «Установить .apk» или откройте любой .apk двойным кликом.</div>
+    </div>
+  </div>
+</div>
+
+<div class="adv-section" id="advAndSec">
+  <button class="adv-toggle" id="btnAdvAnd">
+    <span class="adv-left">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Дополнительные настройки</span>
+    </span>
+    <span class="adv-chev">▾</span>
   </button>
-</div>
-
-<div class="mod-view-main">
-  <div class="hero" id="heroAndroid">
-    <div class="hero-left">
-      <div class="hero-ico">
-        <svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>
-      </div>
-      <div>
-        <div class="hero-title" id="andTitle">Android 14</div>
-        <div class="hero-desc" id="andDesc">0 МБ ОЗУ в простое</div>
-      </div>
-    </div>
-    <div class="hero-right">
-      <span class="hero-pill" id="andPill">ГОТОВ</span>
-      <button class="btn btn-primary btn-lg" id="btnAndSetup" style="display:none">Установить</button>
-      <button class="btn btn-danger btn-lg" id="btnAndCancel" style="display:none">Отмена</button>
-      <button class="btn btn-primary btn-lg" id="btnAndStart">Запустить</button>
-      <button class="btn btn-lg" id="btnAndPlay">Play Маркет</button>
-      <button class="btn btn-danger btn-lg" id="btnAndStop" style="display:none">Остановить</button>
-    </div>
-  </div>
-
-  <div class="progress-wrap" id="andProgressBox" style="margin-bottom:14px">
-    <div class="progress-meta"><span id="andProgText">Загрузка...</span><span id="andProgPct">0%</span></div>
-    <div class="progress-track"><div class="progress-fill" id="andProgFill" style="width:0%"></div></div>
-  </div>
-
-  <div class="card">
-    <div class="card-head">
-      <div class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Установленные приложения</div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-primary" id="btnAndInstallApk">Установить .apk</button>
-        <button class="btn" id="btnAndFullEmu" title="Открыть полное окно Android">Экран</button>
-        <button class="btn btn-ico" id="btnAndRefreshApps" title="Обновить список и иконки">
-          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-        </button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="app-list" id="andAppsList">
-        <div class="empty-box">Установленных APK-приложений пока нет. Нажмите «Установить .apk» или откройте любой .apk двойным кликом.</div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="mod-view-settings">
-  <div class="card">
-    <div class="card-head"><div class="card-title">Графика, масштаб и ресурсы</div></div>
-    <div class="card-body">
-      <div class="row" id="rowAndWhpx" style="display:none">
-        <div class="row-info"><div class="row-label">Аппаратное ускорение (WHPX)</div><div class="row-desc" id="lblAndAccel">Выключено</div></div>
-        <div class="row-ctrl"><button class="btn btn-primary" id="btnAndWhpx">Включить WHPX</button></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Масштаб окон (DPI) и графика GPU</div><div class="row-desc">По умолчанию 140 DPI (1536×960) + аппаратный ANGLE Direct3D11 (60 FPS)</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbAndScreen" style="min-width:160px">
-            <option value="0">Десктоп (140 DPI)</option>
-            <option value="1">Средний (160 DPI)</option>
-            <option value="2">Крупный (200 DPI)</option>
-          </select>
-          <select class="select" id="cmbAndGpu" style="min-width:155px">
-            <option value="0">GPU: ANGLE (60 FPS)</option>
-            <option value="3">GPU: Host (Vulkan)</option>
-            <option value="2">GPU: Software (CPU)</option>
-          </select>
+  <div class="adv-body">
+    <div class="card">
+      <div class="card-body">
+        <div class="row" id="rowAndWhpx" style="display:none">
+          <div class="row-info"><div class="row-label">Аппаратное ускорение (WHPX)</div><div class="row-desc">Выключено</div></div>
+          <div class="row-ctrl"><button class="btn btn-primary" id="btnAndWhpx">Включить WHPX</button></div>
         </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Нативные изменяемые окна (scrcpy)</div><div class="row-desc">Эмулятор работает скрыто, каждое приложение открывается отдельным окном</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndNative"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Автоматические ресурсы (динамически)</div><div class="row-desc" id="lblAndAutoRes">Авто: память берётся по мере нужды</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAutoRes"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row" id="rowAndManualRes" style="display:none">
-        <div class="row-info"><div class="row-label">Ручной лимит ОЗУ и CPU</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbAndRam"><option value="2048">2 ГБ</option><option value="3072">3 ГБ</option><option value="4096">4 ГБ</option></select>
-          <select class="select" id="cmbAndCores"><option value="2">2 ядра</option><option value="4">4 ядра</option><option value="6">6 ядер</option></select>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Масштаб окон (DPI) и графика GPU</div><div class="row-desc">По умолчанию 140 DPI (1536×960) + аппаратный ANGLE Direct3D11 (60 FPS)</div></div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbAndScreen" style="min-width:155px">
+              <option value="0">Десктоп (140 DPI)</option>
+              <option value="1">Средний (160 DPI)</option>
+              <option value="2">Крупный (200 DPI)</option>
+            </select>
+            <select class="select" id="cmbAndGpu" style="min-width:155px">
+              <option value="0">GPU: ANGLE (60 FPS)</option>
+              <option value="3">GPU: Host (Vulkan)</option>
+              <option value="2">GPU: Software (CPU)</option>
+            </select>
+          </div>
         </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Авто-сон в 0 МБ после закрытия окон</div><div class="row-desc">Через 20 с сохраняет Quick Boot и полностью освобождает ОЗУ</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAutoSleep"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Быстрый старт (Quick Boot)</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndQuickBoot"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Ассоциация .apk с DeskLite</div><div class="row-desc" id="lblAndAssoc">Двойной клик по .apk</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAssoc"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Ярлыки на Рабочий стол и в «Пуск» с иконкой APK</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndShortcut"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Папка среды Android 14</div><div class="mono-note" id="lblAndDir">D:\DeskLiteAndroid</div></div>
-        <div class="row-ctrl"><button class="btn" id="btnAndPickDir">Папка...</button><button class="btn" id="btnAndOpenDir">Открыть</button></div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Нативные изменяемые окна (scrcpy)</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndNative"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Автоматические ресурсы (динамически)</div><div class="row-desc" id="lblAndAutoRes">Авто: память берётся по мере нужды</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAutoRes"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row" id="rowAndManualRes" style="display:none">
+          <div class="row-info"><div class="row-label">Ручной лимит ОЗУ и CPU</div></div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbAndRam"><option value="2048">2 ГБ</option><option value="3072">3 ГБ</option><option value="4096">4 ГБ</option></select>
+            <select class="select" id="cmbAndCores"><option value="2">2 ядра</option><option value="4">4 ядра</option><option value="6">6 ядер</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Авто-сон в 0 МБ после закрытия окон / Quick Boot</div></div>
+          <div class="row-ctrl" style="gap:10px">
+            <span style="font-size:11px;color:var(--text-3)">Сон</span><label class="switch"><input type="checkbox" id="swAndAutoSleep"><span class="switch-track"></span></label>
+            <span style="font-size:11px;color:var(--text-3)">QuickBoot</span><label class="switch"><input type="checkbox" id="swAndQuickBoot"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Ассоциация .apk и ярлыки в Пуск / на стол</div><div class="row-desc" id="lblAndAssoc">Двойной клик по .apk</div></div>
+          <div class="row-ctrl" style="gap:10px">
+            <span style="font-size:11px;color:var(--text-3)">.apk</span><label class="switch"><input type="checkbox" id="swAndAssoc"><span class="switch-track"></span></label>
+            <span style="font-size:11px;color:var(--text-3)">Ярлыки</span><label class="switch"><input type="checkbox" id="swAndShortcut"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Папка среды Android 14</div><div class="mono-note" id="lblAndDir">D:\DeskLiteAndroid</div></div>
+          <div class="row-ctrl"><button class="btn" id="btnAndPickDir">Папка...</button><button class="btn" id="btnAndOpenDir">Открыть</button></div>
+        </div>
       </div>
     </div>
   </div>
@@ -121,7 +121,7 @@
   const M = window.DeskLiteMod;
   const $ = id => document.getElementById(id);
   const send = (subCmd, data) => M.send('android14', subCmd, data);
-  M.wireSettingsToggle('android14', 'btnAndSettings');
+  M.wireAdvToggle('advAndSec', 'btnAdvAnd');
 
   $('btnAndSetup').onclick = () => send('setup');
   $('btnAndCancel').onclick = () => send('cancelSetup');

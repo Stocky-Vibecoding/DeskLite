@@ -1,168 +1,245 @@
 <div class="page-head">
   <div>
     <div class="page-title">Оформление рабочего стола</div>
-    <div class="page-sub">Виджеты рабочего стола, прозрачная панель задач, ExplorerBlurMica и перенос окон</div>
+    <div class="page-sub">Виджеты рабочего стола с превью, прозрачная панель задач, Проводник и управление окнами</div>
   </div>
-  <button class="btn btn-gear" id="btnStyleSettings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    <span class="gear-lbl">Настройки</span>
+</div>
+
+<div class="hero" id="heroStyle">
+  <div class="hero-left">
+    <div class="hero-ico"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+    <div>
+      <div class="hero-title">Рабочий стол и виджеты</div>
+      <div class="hero-desc" id="styleDesc">Нажмите «Виджеты стола», чтобы выбрать виджеты с превью</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <button class="btn btn-primary btn-lg" id="btnOpenWidgetGallery">Виджеты стола</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head"><div class="card-title">Основные настройки рабочего стола</div></div>
+  <div class="card-body">
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Перемещать виджеты на столе</div>
+        <div class="row-desc">Разблокирует перетаскивание активных виджетов мышкой (хоткей Ctrl+Alt+L)</div>
+      </div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swUnlock"><span class="switch-track"></span></label></div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Панель задач Windows</div></div>
+      <div class="row-ctrl">
+        <div class="seg" id="segTaskbar">
+          <button class="seg-btn" data-val="0">Выкл</button>
+          <button class="seg-btn" data-val="1">Прозрач.</button>
+          <button class="seg-btn" data-val="2">Размытие</button>
+          <button class="seg-btn" data-val="3">Акрил</button>
+        </div>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Прозрачный Проводник (ExplorerBlurMica)</div>
+        <div class="row-desc" id="lblBlurStatus">Проверка...</div>
+      </div>
+      <div class="row-ctrl">
+        <select class="select" id="cmbBlurEffect"><option value="0">Blur</option><option value="1">Acrylic</option><option value="2">Mica</option><option value="3">MicaAlt</option></select>
+        <button class="btn btn-primary" id="btnBlurOn">Вкл</button>
+        <button class="btn" id="btnBlurOff">Выкл</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Акцентный цвет виджетов</div></div>
+      <div class="row-ctrl">
+        <div class="swatches" id="accentSwatches">
+          <button class="swatch" data-hex="#38BDF8" style="background:#38BDF8"></button>
+          <button class="swatch" data-hex="#76E05C" style="background:#76E05C"></button>
+          <button class="swatch" data-hex="#A78BFA" style="background:#A78BFA"></button>
+          <button class="swatch" data-hex="#FB7185" style="background:#FB7185"></button>
+          <button class="swatch" data-hex="#FACC15" style="background:#FACC15"></button>
+          <button class="swatch" data-hex="#FFFFFF" style="background:#FFFFFF"></button>
+        </div>
+        <button class="btn" id="btnPickColor">Свой...</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="adv-section" id="advStyleSec">
+  <button class="adv-toggle" id="btnAdvStyle">
+    <span class="adv-left">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Дополнительные настройки</span>
+    </span>
+    <span class="adv-chev">▾</span>
   </button>
+  <div class="adv-body">
+    <div class="card">
+      <div class="card-head"><div class="card-title">Стили часов, корзины и заметок</div></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info"><div class="row-label">Тема и шрифт часов</div></div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbClockTheme"><option value="0">Mond (классика)</option><option value="1">Минимал</option><option value="2">Стекло</option><option value="3">Неон</option></select>
+            <select class="select" id="cmbClockFont"><option value="0">Anurati</option><option value="1">Aquatico</option><option value="2">Quicksand</option><option value="3">HarmonyOS</option></select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Русский язык / Жирные цифры / Секунды</div></div>
+          <div class="row-ctrl" style="gap:8px">
+            <span style="font-size:11px;color:var(--text-3)">RU</span><label class="switch"><input type="checkbox" id="swClockRu"><span class="switch-track"></span></label>
+            <span style="font-size:11px;color:var(--text-3)">Bold</span><label class="switch"><input type="checkbox" id="swBoldDigits"><span class="switch-track"></span></label>
+            <span style="font-size:11px;color:var(--text-3)">Сек</span><label class="switch"><input type="checkbox" id="swShowSeconds"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Стиль корзины и язык</div></div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbBinTheme"><option value="0">Стекло</option><option value="1">Минимал</option><option value="2">Контур</option></select>
+            <span style="font-size:11px;color:var(--text-3)">RU</span><label class="switch"><input type="checkbox" id="swBinRu"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Мониторинг поверх окон / Пауза в играх</div></div>
+          <div class="row-ctrl" style="gap:8px">
+            <span style="font-size:11px;color:var(--text-3)">Top</span><label class="switch"><input type="checkbox" id="swBarTop"><span class="switch-track"></span></label>
+            <span style="font-size:11px;color:var(--text-3)">Пауза</span><label class="switch"><input type="checkbox" id="swPauseFs"><span class="switch-track"></span></label>
+          </div>
+        </div>
+        <div class="row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 0">
+          <div class="row-label">Текст стикера заметок</div>
+          <input type="text" class="input input-full" id="txtNotesTitle" placeholder="Заголовок">
+          <textarea class="input input-full" id="txtNotesText" rows="2" style="height:auto;padding:8px"></textarea>
+          <div style="display:flex;justify-content:space-between">
+            <button class="btn" id="btnResetPos">Сбросить позиции виджетов</button>
+            <button class="btn btn-primary" id="btnSaveNotes">Сохранить заметку</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-head"><div class="card-title">Поведение окон и горячие клавиши мониторов</div></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info"><div class="row-label">Растягивать окна под прозрачную панель задач</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swExtendTaskbar"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Фокусировать окно на 2-м мониторе при переключении</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFocus2nd"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Переключить монитор / Свернуть окно</div></div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkSwitchMon" data-hk-key="SwitchCustomHotkey">Alt+Ё</button>
+            <button class="hk-rec" id="hkMinWin" data-hk-key="MinimizeCustomHotkey">Alt+Esc</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Перенести на 1-й / 2-й монитор / Разблок. виджеты</div></div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkMoveMon1" data-hk-key="MoveMon1Hotkey">Alt+1</button>
+            <button class="hk-rec" id="hkMoveMon2" data-hk-key="MoveMon2Hotkey">Alt+2</button>
+            <button class="hk-rec" id="hkUnlock" data-hk-key="UnlockCustomHotkey">Ctrl+Alt+L</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<div class="mod-view-main">
-  <div class="hero" id="heroStyle">
-    <div class="hero-left">
-      <div class="hero-ico"><svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg></div>
+<!-- Visual Desktop Widget Gallery Modal with Previews -->
+<div class="modal-backdrop" id="styleWidgetModal">
+  <div class="srv-modal" style="max-width:650px">
+    <div class="srv-modal-head">
       <div>
-        <div class="hero-title" id="styleTitle">Рабочий стол и панель задач</div>
-        <div class="hero-desc" id="styleDesc">Включайте нужные виджеты стола и настраивайте прозрачность</div>
+        <div class="srv-modal-title">Виджеты рабочего стола</div>
+        <div style="font-size:11.5px;color:var(--text-3)">Нажмите на карточку, чтобы включить или выключить виджет</div>
       </div>
+      <button class="btn btn-ico" id="btnCloseWidgetGallery" title="Закрыть">×</button>
     </div>
-    <div class="hero-right">
-      <span style="font-size:12px;color:var(--text-2)">Перемещать</span>
-      <label class="switch"><input type="checkbox" id="swUnlock"><span class="switch-track"></span></label>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><div class="card-title">Виджеты рабочего стола</div></div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Часы и дата</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowClock"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Виджет корзины</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowBin"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Панель мониторинга (CPU / GPU / RAM)</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowBar"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Виджет скорости сети</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowNet"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Медиа-плеер (сейчас играет)</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowMedia"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Стикер заметок</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swShowNotes"><span class="switch-track"></span></label></div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><div class="card-title">Панель задач Windows</div></div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Режим прозрачности</div></div>
-        <div class="row-ctrl">
-          <div class="seg" id="segTaskbar">
-            <button class="seg-btn" data-val="0">Выкл</button>
-            <button class="seg-btn" data-val="1">Прозрач.</button>
-            <button class="seg-btn" data-val="2">Размытие</button>
-            <button class="seg-btn" data-val="3">Акрил</button>
+    <div class="wprev-grid" id="styleWidgetGrid">
+      <div class="wprev-card" id="wcardClock" data-wkey="ShowClock">
+        <div class="wprev-stage">
+          <div style="text-align:center;line-height:1.1">
+            <div style="font-size:21px;font-weight:300;letter-spacing:0.24em;color:#f1f5f9">THURSDAY</div>
+            <div style="font-size:11px;letter-spacing:0.14em;color:var(--accent);margin-top:4px;font-weight:600">04 DECEMBER, 2026</div>
+            <div style="font-size:10px;color:rgba(255,255,255,0.55);margin-top:3px">03:15</div>
           </div>
         </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="mod-view-settings">
-  <div class="card">
-    <div class="card-head"><div class="card-title">Стили часов, корзины и заметок</div></div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Тема и шрифт часов</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbClockTheme"><option value="0">Mond (классика)</option><option value="1">Минимал</option><option value="2">Стекло</option><option value="3">Неон</option></select>
-          <select class="select" id="cmbClockFont"><option value="0">Anurati</option><option value="1">Aquatico</option><option value="2">Quicksand</option><option value="3">HarmonyOS</option></select>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Часы и дата</div><div class="wprev-sub">Mond / Минимал / Неон</div></div>
+          <span class="wprev-badge" id="wbadgeClock">ВЫКЛ</span>
         </div>
       </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Акцентный цвет виджетов</div></div>
-        <div class="row-ctrl">
-          <div class="swatches" id="accentSwatches">
-            <button class="swatch" data-hex="#38BDF8" style="background:#38BDF8"></button>
-            <button class="swatch" data-hex="#76E05C" style="background:#76E05C"></button>
-            <button class="swatch" data-hex="#A78BFA" style="background:#A78BFA"></button>
-            <button class="swatch" data-hex="#FB7185" style="background:#FB7185"></button>
-            <button class="swatch" data-hex="#FACC15" style="background:#FACC15"></button>
-            <button class="swatch" data-hex="#FFFFFF" style="background:#FFFFFF"></button>
+
+      <div class="wprev-card" id="wcardBin" data-wkey="ShowBin">
+        <div class="wprev-stage">
+          <div style="padding:10px 16px;border-radius:11px;background:rgba(15,20,28,0.72);border:1px solid rgba(255,255,255,0.14);display:flex;align-items:center;gap:10px">
+            <svg viewBox="0 0 24 24" style="width:20px;height:20px;stroke:var(--accent);fill:none;stroke-width:1.8"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/></svg>
+            <div><div style="font-size:11.5px;font-weight:650;color:#fff">КОРЗИНА</div><div style="font-size:10px;color:#94a3b8">Пусто • 0 МБ</div></div>
           </div>
-          <button class="btn" id="btnPickColor">Свой...</button>
+        </div>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Корзина</div><div class="wprev-sub">Очистка в один клик</div></div>
+          <span class="wprev-badge" id="wbadgeBin">ВЫКЛ</span>
         </div>
       </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Русский язык / Жирные цифры / Секунды</div></div>
-        <div class="row-ctrl" style="gap:8px">
-          <span style="font-size:11px;color:var(--text-3)">RU</span><label class="switch"><input type="checkbox" id="swClockRu"><span class="switch-track"></span></label>
-          <span style="font-size:11px;color:var(--text-3)">Bold</span><label class="switch"><input type="checkbox" id="swBoldDigits"><span class="switch-track"></span></label>
-          <span style="font-size:11px;color:var(--text-3)">Сек</span><label class="switch"><input type="checkbox" id="swShowSeconds"><span class="switch-track"></span></label>
-        </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Стиль корзины и язык</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbBinTheme"><option value="0">Стекло</option><option value="1">Минимал</option><option value="2">Контур</option></select>
-          <span style="font-size:11px;color:var(--text-3)">RU</span><label class="switch"><input type="checkbox" id="swBinRu"><span class="switch-track"></span></label>
-        </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Мониторинг поверх окон / Пауза в играх</div></div>
-        <div class="row-ctrl" style="gap:8px">
-          <span style="font-size:11px;color:var(--text-3)">Top</span><label class="switch"><input type="checkbox" id="swBarTop"><span class="switch-track"></span></label>
-          <span style="font-size:11px;color:var(--text-3)">Пауза</span><label class="switch"><input type="checkbox" id="swPauseFs"><span class="switch-track"></span></label>
-        </div>
-      </div>
-      <div class="row" style="flex-direction:column;align-items:stretch;gap:6px;padding:10px 0">
-        <div class="row-label">Текст стикера заметок</div>
-        <input type="text" class="input input-full" id="txtNotesTitle" placeholder="Заголовок">
-        <textarea class="input input-full" id="txtNotesText" rows="3" style="height:auto;padding:8px"></textarea>
-        <div style="display:flex;justify-content:space-between">
-          <button class="btn" id="btnResetPos">Сбросить позиции виджетов</button>
-          <button class="btn btn-primary" id="btnSaveNotes">Сохранить заметку</button>
-        </div>
-      </div>
-    </div>
-  </div>
 
-  <div class="card">
-    <div class="card-head"><div class="card-title">Проводник (ExplorerBlurMica) и горячие клавиши мониторов</div></div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Прозрачный Проводник Windows</div><div class="row-desc" id="lblBlurStatus">Проверка...</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbBlurEffect"><option value="0">Blur</option><option value="1">Acrylic</option><option value="2">Mica</option><option value="3">MicaAlt</option></select>
-          <button class="btn btn-primary" id="btnBlurOn">Вкл</button>
-          <button class="btn" id="btnBlurOff">Выкл</button>
+      <div class="wprev-card" id="wcardBar" data-wkey="ShowMonitorWidget">
+        <div class="wprev-stage">
+          <div style="padding:8px 14px;border-radius:99px;background:rgba(10,13,18,0.86);border:1px solid rgba(var(--accent-rgb),0.4);display:flex;align-items:center;gap:12px;font-family:var(--font-mono);font-size:11px;color:#e2e8f0">
+            <span>CPU <b style="color:#38bdf8">14%</b></span>
+            <span>GPU <b style="color:var(--accent)">42%</b></span>
+            <span>RAM <b style="color:#a78bfa">10.4G</b></span>
+          </div>
+        </div>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Панель мониторинга</div><div class="wprev-sub">CPU / GPU / RAM на столе</div></div>
+          <span class="wprev-badge" id="wbadgeBar">ВЫКЛ</span>
         </div>
       </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Растягивать окна под прозрачную панель задач</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swExtendTaskbar"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Фокусировать окно на 2-м мониторе при переключении</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFocus2nd"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Переключить монитор / Свернуть окно</div></div>
-        <div class="row-ctrl">
-          <button class="hk-rec" id="hkSwitchMon" data-hk-key="SwitchCustomHotkey">Alt+Ё</button>
-          <button class="hk-rec" id="hkMinWin" data-hk-key="MinimizeCustomHotkey">Alt+Esc</button>
+
+      <div class="wprev-card" id="wcardNet" data-wkey="ShowNetWidget">
+        <div class="wprev-stage">
+          <div style="padding:9px 14px;border-radius:11px;background:rgba(15,20,28,0.75);border:1px solid rgba(255,255,255,0.12);font-family:var(--font-mono);font-size:11px;display:flex;flex-direction:column;gap:4px">
+            <div style="color:#4ade80">↓ 84.2 Мбит/с &nbsp; ↑ 21.5 Мбит/с</div>
+            <div style="font-size:10px;color:#94a3b8">VPN: Активен • Wi-Fi OK</div>
+          </div>
+        </div>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Скорость сети</div><div class="wprev-sub">Трафик + статус VPN</div></div>
+          <span class="wprev-badge" id="wbadgeNet">ВЫКЛ</span>
         </div>
       </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Перенести на 1-й / 2-й монитор / Разблокировать виджеты</div></div>
-        <div class="row-ctrl">
-          <button class="hk-rec" id="hkMoveMon1" data-hk-key="MoveMon1Hotkey">Alt+1</button>
-          <button class="hk-rec" id="hkMoveMon2" data-hk-key="MoveMon2Hotkey">Alt+2</button>
-          <button class="hk-rec" id="hkUnlock" data-hk-key="UnlockCustomHotkey">Ctrl+Alt+L</button>
+
+      <div class="wprev-card" id="wcardMedia" data-wkey="ShowMediaWidget">
+        <div class="wprev-stage">
+          <div style="padding:9px 14px;border-radius:11px;background:rgba(15,20,28,0.78);border:1px solid rgba(255,255,255,0.12);display:flex;align-items:center;gap:10px;width:88%">
+            <div style="width:28px;height:28px;border-radius:7px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;color:var(--accent);font-size:13px">♫</div>
+            <div style="flex:1;min-width:0"><div style="font-size:11.5px;font-weight:650;color:#fff">Сейчас играет</div><div style="font-size:10px;color:#94a3b8">Управление треками</div></div>
+            <div style="font-size:12px;color:#cbd5e1">⏮ ⏸ ⏭</div>
+          </div>
+        </div>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Медиа-плеер</div><div class="wprev-sub">Яндекс / YouTube / Spotify</div></div>
+          <span class="wprev-badge" id="wbadgeMedia">ВЫКЛ</span>
+        </div>
+      </div>
+
+      <div class="wprev-card" id="wcardNotes" data-wkey="ShowNotesWidget">
+        <div class="wprev-stage">
+          <div style="padding:9px 12px;border-radius:10px;background:rgba(250,204,21,0.12);border:1px solid rgba(250,204,21,0.35);width:82%;text-align:left">
+            <div style="font-size:10px;font-weight:700;color:#facc15;letter-spacing:0.08em">ЗАМЕТКИ</div>
+            <div style="font-size:11px;color:#e2e8f0;margin-top:3px">• Проверить FrameGen<br>• Собрать релиз</div>
+          </div>
+        </div>
+        <div class="wprev-foot">
+          <div><div class="wprev-title">Стикер заметок</div><div class="wprev-sub">Быстрые записи на столе</div></div>
+          <span class="wprev-badge" id="wbadgeNotes">ВЫКЛ</span>
         </div>
       </div>
     </div>
@@ -174,21 +251,32 @@
   const M = window.DeskLiteMod;
   const $ = id => document.getElementById(id);
   const send = (subCmd, data) => M.send('style', subCmd, data);
+  let curState = {};
   M.wireHotkeys('style');
-  M.wireSettingsToggle('style', 'btnStyleSettings');
+  M.wireAdvToggle('advStyleSec', 'btnAdvStyle');
+
+  $('btnOpenWidgetGallery').onclick = () => $('styleWidgetModal').classList.add('open');
+  $('btnCloseWidgetGallery').onclick = () => $('styleWidgetModal').classList.remove('open');
+  $('styleWidgetModal').onclick = e => { if (e.target === $('styleWidgetModal')) $('styleWidgetModal').classList.remove('open'); };
+
+  document.querySelectorAll('#styleWidgetGrid .wprev-card').forEach(card => {
+    card.onclick = () => {
+      const k = card.dataset.wkey;
+      const next = !curState[k];
+      curState[k] = next;
+      send('set', { key: k, value: next });
+    };
+  });
 
   $('cmbClockTheme').onchange = e => send('set', { key: 'ClockTheme', value: parseInt(e.target.value, 10) });
   $('cmbClockFont').onchange = e => send('set', { key: 'ClockFont', value: parseInt(e.target.value, 10) });
   document.querySelectorAll('#page-mod-style #accentSwatches .swatch').forEach(sw => sw.onclick = () => send('set', { key: 'AccentHex', value: sw.dataset.hex }));
   $('btnPickColor').onclick = () => send('pickAccentColor');
-  $('swShowClock').onchange = e => send('set', { key: 'ShowClock', value: e.target.checked });
   $('swClockRu').onchange = e => send('set', { key: 'ClockRussian', value: e.target.checked });
   $('swBoldDigits').onchange = e => send('set', { key: 'BoldDigits', value: e.target.checked });
   $('swShowSeconds').onchange = e => send('set', { key: 'ShowSeconds', value: e.target.checked });
   $('cmbBinTheme').onchange = e => send('set', { key: 'BinTheme', value: parseInt(e.target.value, 10) });
-  $('swShowBin').onchange = e => send('set', { key: 'ShowBin', value: e.target.checked });
   $('swBinRu').onchange = e => send('set', { key: 'BinRussian', value: e.target.checked });
-  $('swShowBar').onchange = e => send('set', { key: 'ShowMonitorWidget', value: e.target.checked });
   $('swBarTop').onchange = e => send('set', { key: 'BarAlwaysOnTop', value: e.target.checked });
   $('swPauseFs').onchange = e => send('set', { key: 'PauseOnFullscreen', value: e.target.checked });
   $('swUnlock').onchange = () => send('toggleUnlock');
@@ -199,25 +287,33 @@
   $('btnBlurOff').onclick = () => send('blurOff');
   $('cmbBlurEffect').onchange = e => send('blurEffect', { value: parseInt(e.target.value, 10) });
   $('swFocus2nd').onchange = e => send('set', { key: 'FocusSecondMonitorWindow', value: e.target.checked });
-  $('swShowNet').onchange = e => send('set', { key: 'ShowNetWidget', value: e.target.checked });
-  $('swShowMedia').onchange = e => send('set', { key: 'ShowMediaWidget', value: e.target.checked });
-  $('swShowNotes').onchange = e => send('set', { key: 'ShowNotesWidget', value: e.target.checked });
   $('btnSaveNotes').onclick = () => { send('setBatch', { NotesTitle: $('txtNotesTitle').value, NotesText: $('txtNotesText').value }); M.showToast('Виджет заметок обновлён'); };
+
+  function syncWCard(cardId, badgeId, on) {
+    const c = $(cardId), b = $(badgeId);
+    if (c) c.classList.toggle('active', !!on);
+    if (b) b.textContent = on ? 'ВКЛ' : 'ВЫКЛ';
+  }
 
   M.register('style', {
     onState(s) {
       if (!s) return;
+      curState = s;
+      syncWCard('wcardClock', 'wbadgeClock', s.ShowClock);
+      syncWCard('wcardBin', 'wbadgeBin', s.ShowBin);
+      syncWCard('wcardBar', 'wbadgeBar', s.ShowMonitorWidget);
+      syncWCard('wcardNet', 'wbadgeNet', s.ShowNetWidget);
+      syncWCard('wcardMedia', 'wbadgeMedia', s.ShowMediaWidget);
+      syncWCard('wcardNotes', 'wbadgeNotes', s.ShowNotesWidget);
+
       $('cmbClockTheme').value = String(s.ClockTheme || 0);
       $('cmbClockFont').value = String(s.ClockFont || 0);
       document.querySelectorAll('#page-mod-style #accentSwatches .swatch').forEach(sw => sw.classList.toggle('active', sw.dataset.hex.toLowerCase() === (s.AccentHex || '#38bdf8').toLowerCase()));
-      $('swShowClock').checked = !!s.ShowClock;
       $('swClockRu').checked = !!s.ClockRussian;
       $('swBoldDigits').checked = !!s.BoldDigits;
       $('swShowSeconds').checked = !!s.ShowSeconds;
       $('cmbBinTheme').value = String(s.BinTheme || 0);
-      $('swShowBin').checked = !!s.ShowBin;
       $('swBinRu').checked = !!s.BinRussian;
-      $('swShowBar').checked = !!s.ShowMonitorWidget;
       $('swBarTop').checked = !!s.BarAlwaysOnTop;
       $('swPauseFs').checked = !!s.PauseOnFullscreen;
       $('swUnlock').checked = !!s.WidgetsUnlocked;
@@ -230,13 +326,10 @@
       if (!M.isRecording($('hkMoveMon2'))) $('hkMoveMon2').textContent = s.mon2Hk || 'Alt+2';
       if (!M.isRecording($('hkUnlock'))) $('hkUnlock').textContent = s.unlockHk || 'Ctrl+Alt+L';
       $('swFocus2nd').checked = !!s.FocusSecondMonitorWindow;
-      $('swShowNet').checked = !!s.ShowNetWidget;
-      $('swShowMedia').checked = !!s.ShowMediaWidget;
-      $('swShowNotes').checked = !!s.ShowNotesWidget;
       if (document.activeElement !== $('txtNotesTitle')) $('txtNotesTitle').value = s.NotesTitle || 'ЗАМЕТКИ';
       if (document.activeElement !== $('txtNotesText')) $('txtNotesText').value = s.NotesText || '';
       const activeCnt = [s.ShowClock, s.ShowBin, s.ShowMonitorWidget, s.ShowNetWidget, s.ShowMediaWidget, s.ShowNotesWidget].filter(Boolean).length;
-      $('styleDesc').textContent = 'Активно виджетов стола: ' + activeCnt + (s.WidgetsUnlocked ? ' • Режим перетаскивания ВКЛ' : '');
+      $('styleDesc').textContent = 'Включено виджетов: ' + activeCnt + ' из 6' + (s.WidgetsUnlocked ? ' • Режим перемещения ВКЛ' : '');
       M.setHeroClass('heroStyle', (activeCnt > 0 || s.TaskbarMode > 0) ? 'state-on' : '');
     }
   });

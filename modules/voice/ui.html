@@ -3,134 +3,137 @@
     <div class="page-title">Голосовой чат</div>
     <div class="page-sub">Микрофон + Bluetooth-телефон в игровой чат с мгновенным Talk-Over</div>
   </div>
-  <button class="btn btn-gear" id="btnVoiceSettings">
-    <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-    <span class="gear-lbl">Настройки</span>
+</div>
+
+<div class="hero" id="heroVoice">
+  <div class="hero-left">
+    <div class="hero-ico">
+      <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+    </div>
+    <div>
+      <div class="hero-title">Голосовой маршрутизатор</div>
+      <div class="hero-desc" id="lblBtStatus">Bluetooth: проверка...</div>
+    </div>
+  </div>
+  <div class="hero-right">
+    <span class="hero-pill" id="pillVoiceState">МИКРОФОН</span>
+    <button class="btn btn-primary btn-lg" id="btnVoiceMusicToggle">Музыка в чат</button>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>Микшер и Talk-Over</div>
+    <div style="display:flex;gap:6px">
+      <button class="btn btn-primary" id="btnBtConnect">Подкл. телефон</button>
+      <button class="btn" id="btnBtDisconnect">Откл.</button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="vu-bar" style="margin:6px 0 10px"><div class="vu-fill" id="vuFill" style="width:0%"></div></div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Телефон → в наушники</div></div>
+      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneHp" min="0" max="100"><span class="slider-val" id="lblPhoneHp">80%</span></div></div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Музыка → в голосовой чат</div></div>
+      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneChat" min="0" max="150"><span class="slider-val" id="lblPhoneChat">80%</span></div></div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Микрофон → в голосовой чат</div></div>
+      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngMicChat" min="0" max="200"><span class="slider-val" id="lblMicChat">100%</span></div></div>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Перебивать музыку кнопкой чата (Talk-Over)</div>
+        <div class="row-desc">Зажми кнопку речи (PTT), чтобы сказать в микрофон — после отпускания музыка плавно вернётся</div>
+      </div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swTalkOver"><span class="switch-track"></span></label></div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Приглушать музыку в наушниках при Talk-Over</div></div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swTalkOverDuck"><span class="switch-track"></span></label></div>
+    </div>
+    <div class="row">
+      <div class="row-info"><div class="row-label">Подмешивать голос поверх музыки постоянно</div></div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swMixMic"><span class="switch-track"></span></label></div>
+    </div>
+  </div>
+</div>
+
+<div class="adv-section" id="advVoiceSec">
+  <button class="adv-toggle" id="btnAdvVoice">
+    <span class="adv-left">
+      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+      <span>Дополнительные настройки</span>
+    </span>
+    <span class="adv-chev">▾</span>
   </button>
-</div>
-
-<div class="mod-view-main">
-  <div class="hero" id="heroVoice">
-    <div class="hero-left">
-      <div class="hero-ico">
-        <svg viewBox="0 0 24 24"><path d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/></svg>
+  <div class="adv-body">
+    <div class="card">
+      <div class="card-head">
+        <div class="card-title">Устройства, Bluetooth и драйвер VB-Cable</div>
+        <button class="btn btn-ico" id="btnRefreshLists" title="Обновить список устройств">
+          <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
+        </button>
       </div>
-      <div>
-        <div class="hero-title" id="voiceHeroTitle">Голосовой маршрутизатор</div>
-        <div class="hero-desc" id="lblBtStatus">Bluetooth: проверка...</div>
-      </div>
-    </div>
-    <div class="hero-right">
-      <span class="hero-pill" id="pillVoiceState">МИКРОФОН</span>
-      <button class="btn btn-primary btn-lg" id="btnVoiceMusicToggle">Музыка в чат</button>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head">
-      <div class="card-title"><svg viewBox="0 0 24 24"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>Микшер и уровень сигнала</div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-primary" id="btnBtConnect">Подкл. телефон</button>
-        <button class="btn" id="btnBtDisconnect">Откл.</button>
-      </div>
-    </div>
-    <div class="card-body">
-      <div class="vu-bar" style="margin:6px 0 10px"><div class="vu-fill" id="vuFill" style="width:0%"></div></div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Телефон → в наушники</div></div>
-        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneHp" min="0" max="100"><span class="slider-val" id="lblPhoneHp">80%</span></div></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Музыка → в голосовой чат</div></div>
-        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneChat" min="0" max="150"><span class="slider-val" id="lblPhoneChat">80%</span></div></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Микрофон → в голосовой чат</div></div>
-        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngMicChat" min="0" max="200"><span class="slider-val" id="lblMicChat">100%</span></div></div>
-      </div>
-      <div class="row">
-        <div class="row-info">
-          <div class="row-label">Перебивать музыку кнопкой чата (Talk-Over)</div>
-          <div class="row-desc">Зажми кнопку речи (PTT), чтобы сказать в микрофон — после отпускания музыка плавно вернётся</div>
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info"><div class="row-label">Включить маршрутизатор звука</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceRouter"><span class="switch-track"></span></label></div>
         </div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swTalkOver"><span class="switch-track"></span></label></div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<div class="mod-view-settings">
-  <div class="card">
-    <div class="card-head">
-      <div class="card-title">Устройства, Bluetooth и VB-Cable</div>
-      <button class="btn btn-ico" id="btnRefreshLists" title="Обновить список устройств">
-        <svg viewBox="0 0 24 24"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg>
-      </button>
-    </div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Включить маршрутизатор звука</div><div class="row-desc">Объединяет микрофон и аудио с телефона в VB-Cable</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceRouter"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Сопряжённый телефон (Bluetooth)</div></div>
-        <div class="row-ctrl"><select class="select select-w" id="cmbBtDevice"></select></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Автоподключение телефона</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swBtAuto"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Физический микрофон</div></div>
-        <div class="row-ctrl"><select class="select select-w" id="cmbMic"></select></div>
-      </div>
-      <div class="row">
-        <div class="row-info">
-          <div class="row-label">Виртуальный кабель (VB-Cable)</div>
-          <div class="row-desc" id="lblCableStatus">Проверка драйвера...</div>
-          <div class="mono-note" id="lblCableMsg"></div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Сопряжённый телефон (Bluetooth)</div></div>
+          <div class="row-ctrl"><select class="select select-w" id="cmbBtDevice"></select></div>
         </div>
-        <div class="row-ctrl"><button class="btn" id="btnInstallCable">Установить</button></div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Автоподключение телефона</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swBtAuto"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Физический микрофон</div></div>
+          <div class="row-ctrl"><select class="select select-w" id="cmbMic"></select></div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Виртуальный кабель (VB-Cable)</div>
+            <div class="row-desc" id="lblCableStatus">Проверка драйвера...</div>
+            <div class="mono-note" id="lblCableMsg"></div>
+          </div>
+          <div class="row-ctrl"><button class="btn" id="btnInstallCable">Установить</button></div>
+        </div>
       </div>
     </div>
-  </div>
 
-  <div class="card">
-    <div class="card-head"><div class="card-title">Клавиши и обработка звука</div></div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info"><div class="row-label">Хоткей музыки в чат</div><div class="row-desc">Поддерживаются клавиши и боковые кнопки мыши (X1 / X2)</div></div>
-        <div class="row-ctrl">
-          <div class="hk-wrap">
-            <button class="hk-rec" id="hkVoiceMusic" data-hk-key="VoiceCustomHotkey" data-hk-mouse="1">Num *</button>
-            <button class="btn hk-clear" data-hk-clear="VoiceCustomHotkey" title="Отключить">×</button>
+    <div class="card">
+      <div class="card-head"><div class="card-title">Горячие клавиши и лимитер</div></div>
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info"><div class="row-label">Хоткей музыки в чат (поддержка X1 / X2)</div></div>
+          <div class="row-ctrl">
+            <div class="hk-wrap">
+              <button class="hk-rec" id="hkVoiceMusic" data-hk-key="VoiceCustomHotkey" data-hk-mouse="1">Num *</button>
+              <button class="btn hk-clear" data-hk-clear="VoiceCustomHotkey">×</button>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Режим удержания (Hold вместо Вкл/Выкл)</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceHold"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Клавиша голосового чата (PTT в игре)</div><div class="row-desc">Используется для Авто-PTT и перебивания музыки (Talk-Over)</div></div>
-        <div class="row-ctrl">
-          <div class="hk-wrap">
-            <button class="hk-rec" id="hkVoicePtt" data-hk-key="VoiceCustomPtt" data-hk-single="1">N</button>
-            <button class="btn hk-clear" data-hk-clear="VoiceCustomPtt" title="Выкл PTT">×</button>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Режим удержания (Hold вместо Вкл/Выкл)</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVoiceHold"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Клавиша голосового чата (PTT в игре)</div></div>
+          <div class="row-ctrl">
+            <div class="hk-wrap">
+              <button class="hk-rec" id="hkVoicePtt" data-hk-key="VoiceCustomPtt" data-hk-single="1">N</button>
+              <button class="btn hk-clear" data-hk-clear="VoiceCustomPtt">×</button>
+            </div>
           </div>
         </div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Приглушать музыку в наушниках при Talk-Over</div><div class="row-desc">Снижает громкость музыки в ушах до 25%, пока держите кнопку чата</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swTalkOverDuck"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Подмешивать голос поверх музыки постоянно</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swMixMic"><span class="switch-track"></span></label></div>
-      </div>
-      <div class="row">
-        <div class="row-info"><div class="row-label">Мягкий лимитер</div><div class="row-desc">Защищает чат от перегруза на пиках громкости</div></div>
-        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swChatLimiter"><span class="switch-track"></span></label></div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Мягкий лимитер (защита от перегруза)</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swChatLimiter"><span class="switch-track"></span></label></div>
+        </div>
       </div>
     </div>
   </div>
@@ -142,7 +145,7 @@
   const $ = id => document.getElementById(id);
   const send = (subCmd, data) => M.send('voice', subCmd, data);
   M.wireHotkeys('voice');
-  M.wireSettingsToggle('voice', 'btnVoiceSettings');
+  M.wireAdvToggle('advVoiceSec', 'btnAdvVoice');
 
   $('btnVoiceMusicToggle').onclick = () => send('toggle');
   $('swVoiceRouter').onchange = e => send('set', { key: 'VoiceRouterEnabled', value: e.target.checked });
