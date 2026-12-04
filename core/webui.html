@@ -999,6 +999,49 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 .sidebar.sb-editing .sb-edit-bar { display: flex; }
 .nav-sep { height: 1px; background: var(--border); margin: 6px 10px; opacity: 0.65; }
 
+/* Auto-Collapsing Icon-Only Sidebar Rail for Fullscreen Web Modules (Fluxer / Discord) */
+.sidebar { transition: width 0.14s ease, min-width 0.14s ease, padding 0.14s ease; }
+.sidebar.sb-rail {
+  width: 58px !important; min-width: 58px !important;
+  padding: 10px 7px !important;
+  align-items: center;
+}
+.sidebar.sb-rail .nav-head-row { justify-content: center; padding: 0 0 6px; width: 100%; }
+.sidebar.sb-rail .nav-group-label,
+.sidebar.sb-rail .sb-edit-bar,
+.sidebar.sb-rail .nav-mod-edit { display: none !important; }
+.sidebar.sb-rail .nav-list,
+.sidebar.sb-rail #navModulesHost,
+.sidebar.sb-rail .nav-grp,
+.sidebar.sb-rail .nav-grp-body,
+.sidebar.sb-rail .nav-item-wrap { width: 100%; }
+.sidebar.sb-rail .nav-grp-hdr {
+  height: 1px; padding: 0; margin: 7px 8px;
+  background: var(--border); opacity: 0.7; overflow: hidden;
+  pointer-events: none;
+}
+.sidebar.sb-rail .nav-grp-hdr span { display: none !important; }
+.sidebar.sb-rail .nav-item {
+  justify-content: center; padding: 0 !important; gap: 0;
+  width: 42px; height: 38px; margin: 0 auto;
+}
+.sidebar.sb-rail .nav-item > span:not(.nav-dot),
+.sidebar.sb-rail #badgeModCount { display: none !important; }
+.sidebar.sb-rail .nav-item svg { width: 18px; height: 18px; }
+.sidebar.sb-rail .nav-dot {
+  position: absolute; top: 6px; right: 6px; margin-left: 0 !important;
+  width: 5px !important; height: 5px !important; border-radius: 50% !important;
+}
+.sidebar.sb-rail .nav-dot.on {
+  width: 5px !important; height: 5px !important;
+  box-shadow: 0 0 6px var(--accent) !important;
+}
+.sidebar.sb-rail .nav-dot.off { opacity: 0.35; }
+.sidebar.sb-rail .sidebar-footer { width: 100%; align-items: center; }
+.sidebar.sb-rail .btn-exit { justify-content: center; padding: 0; width: 42px; height: 36px; }
+.sidebar.sb-rail .btn-exit span { display: none !important; }
+.sidebar.sb-rail .nav-sep { width: 28px; margin: 6px auto; }
+
 /* Unified Clean Module Layout (Main vs Settings View) */
 .mod-view-settings { display: none; }
 .mod-settings-open .mod-view-main { display: none !important; }
@@ -1719,6 +1762,64 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   }
 
   let currentTab = 'overview';
+  let sbRailTimer = null;
+  let sbHovered = false;
+
+  function triggerWebBoundsSync() {
+    window.dispatchEvent(new Event('resize'));
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 90);
+    setTimeout(() => window.dispatchEvent(new Event('resize')), 180);
+  }
+
+  function setSidebarRail(collapsed) {
+    const sb = $('appSidebar');
+    if (!sb) return;
+    const next = !!collapsed && !sbEditMode;
+    if (sb.classList.contains('sb-rail') === next) return;
+    sb.classList.toggle('sb-rail', next);
+    triggerWebBoundsSync();
+  }
+
+  function clearSidebarRailTimer() {
+    if (sbRailTimer) { clearTimeout(sbRailTimer); sbRailTimer = null; }
+  }
+
+  function scheduleSidebarRail(delayMs) {
+    clearSidebarRailTimer();
+    const activePage = $('page-' + currentTab);
+    const isWeb = !!(activePage && activePage.querySelector('.web-shell'));
+    if (!isWeb || sbEditMode || sbHovered) return;
+    sbRailTimer = setTimeout(() => {
+      sbRailTimer = null;
+      const p = $('page-' + currentTab);
+      if (p && p.querySelector('.web-shell') && !sbEditMode && !sbHovered) {
+        setSidebarRail(true);
+      }
+    }, delayMs);
+  }
+
+  (function wireSidebarAutoRail() {
+    const sb = $('appSidebar');
+    if (!sb) return;
+    // Set native tooltips on all nav items so icon-only rail shows module names on hover
+    sb.querySelectorAll('.nav-item').forEach(btn => {
+      const sp = btn.querySelector('span:not(.nav-dot)');
+      if (sp && sp.textContent && !btn.title) btn.title = sp.textContent.trim();
+    });
+    const ex = $('btnExit');
+    if (ex && !ex.title) ex.title = 'Закрыть DeskLite';
+
+    sb.addEventListener('mouseenter', () => {
+      sbHovered = true;
+      clearSidebarRailTimer();
+      if (sb.classList.contains('sb-rail')) setSidebarRail(false);
+    });
+    sb.addEventListener('mouseleave', () => {
+      sbHovered = false;
+      scheduleSidebarRail(1100);
+    });
+  })();
+
   function switchTab(tab) {
     const target = $('page-' + tab) ? tab : 'overview';
     currentTab = target;
@@ -1726,8 +1827,17 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     document.querySelectorAll('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.tab === target));
     document.querySelectorAll('.tab-page').forEach(p => p.classList.toggle('active', p.id === 'page-' + target));
     const activePage = $('page-' + target);
+    const isWeb = !!(activePage && activePage.querySelector('.web-shell'));
     const mainEl = document.querySelector('.main');
-    if (mainEl) mainEl.classList.toggle('web-mode', !!(activePage && activePage.querySelector('.web-shell')));
+    if (mainEl) mainEl.classList.toggle('web-mode', isWeb);
+
+    clearSidebarRailTimer();
+    if (isWeb) {
+      if (!sbHovered) scheduleSidebarRail(2200);
+    } else {
+      setSidebarRail(false);
+    }
+
     send({ cmd: 'tabChanged', tab: target });
     Object.keys(modHandlers).forEach(id => {
       if (modHandlers[id] && modHandlers[id].onTabChange) {
@@ -2080,6 +2190,8 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 
   function setSidebarEdit(on) {
     sbEditMode = !!on;
+    if (sbEditMode) { clearSidebarRailTimer(); setSidebarRail(false); }
+    else { scheduleSidebarRail(1500); }
     $('appSidebar').classList.toggle('sb-editing', sbEditMode);
     $('btnSidebarEdit').classList.toggle('active', sbEditMode);
     renderSidebarGroups();
