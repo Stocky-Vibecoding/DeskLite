@@ -1,4 +1,6 @@
-using System;
+﻿using System;
+using System.Collections.Concurrent;
+using System.Collections.Generic;
 using System.IO;
 using System.Net;
 using System.Net.Sockets;
@@ -8,12 +10,15 @@ using System.Threading;
 namespace DeskLite.Modules.Discord
 {
     /// <summary>
-    /// Built-in zero-VPN DPI bypass HTTP CONNECT proxy using TLS ClientHello Record Fragmentation.
-    /// Splits the initial TLS Handshake record into 2 valid TLS records (2 bytes + remainder) with TCP_NODELAY,
-    /// bypassing SNI-based ISP DPI without requiring any external VPN or third-party binaries.
+    /// Built-in zero-VPN DPI bypass HTTP CONNECT proxy using TLS ClientHello Record Fragmentation
+    /// + TLS-level Happy Eyeballs (races all resolved IPs until first real ServerHello byte, skipping
+    /// blackholed IPs that accept TCP SYN but drop TLS handshake, and caches the winning IP per host).
     /// </summary>
     internal sealed class LocalDpiBypassProxy : IDisposable
     {
+        private static readonly ConcurrentDictionary<string, IPAddress> _goodIpCache =
+            new ConcurrentDictionary<string, IPAddress>(StringComparer.OrdinalIgnoreCase);
+
         private TcpListener _listener;
         private volatile bool _running;
         private int _port;
@@ -68,7 +73,6 @@ namespace DeskLite.Modules.Discord
                 client.SendTimeout = 15000;
                 var cs = client.GetStream();
 
-                // Read HTTP request header until \r\n\r\n
                 var hdrBuf = new byte[8192];
                 int hdrLen = 0;
                 int headerEnd = -1;
@@ -101,20 +105,11 @@ namespace DeskLite.Modules.Discord
                     else
                         host = target.Trim('[', ']');
 
-                    remote = ConnectWithTimeout(host, port, 6000);
-                    if (remote == null)
-                    {
-                        byte[] err = Encoding.ASCII.GetBytes("HTTP/1.1 502 Bad Gateway\r\n\r\n");
-                        cs.Write(err, 0, err.Length);
-                        return;
-                    }
-                    remote.NoDelay = true;
-                    var rs = remote.GetStream();
-
+                    // Tell browser tunnel is open so it immediately sends TLS ClientHello
                     byte[] ok = Encoding.ASCII.GetBytes("HTTP/1.1 200 Connection Established\r\n\r\n");
                     cs.Write(ok, 0, ok.Length);
+                    cs.Flush();
 
-                    // Read first TLS packet (ClientHello) and apply TLS Record Fragmentation
                     var first = new byte[16384];
                     int extra = hdrLen - headerEnd;
                     int got = 0;
@@ -130,10 +125,13 @@ namespace DeskLite.Modules.Discord
                         if (got <= 0) return;
                     }
 
+                    // Ensure we have the full TLS ClientHello record before racing IPs
+                    bool isTlsHello = false;
+                    int fullRec = 0;
                     if (got >= 6 && first[0] == 0x16 && first[1] == 0x03 && first[5] == 0x01)
                     {
                         int recLen = (first[3] << 8) | first[4];
-                        int fullRec = 5 + recLen;
+                        fullRec = 5 + recLen;
                         if (fullRec <= first.Length)
                         {
                             while (got < fullRec)
@@ -144,38 +142,19 @@ namespace DeskLite.Modules.Discord
                             }
                         }
                         if (got >= fullRec && recLen > 4)
-                        {
-                            const int splitAt = 2;
-                            int rem = recLen - splitAt;
-                            byte[] r1 = new byte[5 + splitAt];
-                            r1[0] = 0x16; r1[1] = first[1]; r1[2] = first[2];
-                            r1[3] = 0x00; r1[4] = (byte)splitAt;
-                            Buffer.BlockCopy(first, 5, r1, 5, splitAt);
-
-                            byte[] r2 = new byte[5 + rem];
-                            r2[0] = 0x16; r2[1] = first[1]; r2[2] = first[2];
-                            r2[3] = (byte)((rem >> 8) & 0xFF);
-                            r2[4] = (byte)(rem & 0xFF);
-                            Buffer.BlockCopy(first, 5 + splitAt, r2, 5, rem);
-
-                            rs.Write(r1, 0, r1.Length);
-                            rs.Flush();
-                            Thread.Sleep(8);
-                            rs.Write(r2, 0, r2.Length);
-                            if (got > fullRec)
-                                rs.Write(first, fullRec, got - fullRec);
-                            rs.Flush();
-                        }
-                        else
-                        {
-                            rs.Write(first, 0, got);
-                            rs.Flush();
-                        }
+                            isTlsHello = true;
                     }
-                    else
+
+                    byte[] firstReply;
+                    int firstReplyLen;
+                    remote = ConnectAndRaceFirstReply(host, port, first, got, isTlsHello, fullRec, out firstReply, out firstReplyLen);
+                    if (remote == null) return;
+
+                    var rs = remote.GetStream();
+                    if (firstReply != null && firstReplyLen > 0)
                     {
-                        rs.Write(first, 0, got);
-                        rs.Flush();
+                        cs.Write(firstReply, 0, firstReplyLen);
+                        cs.Flush();
                     }
 
                     client.ReceiveTimeout = 0;
@@ -186,10 +165,9 @@ namespace DeskLite.Modules.Discord
                 }
                 else
                 {
-                    // Plain HTTP fallback
                     Uri uri;
                     if (!Uri.TryCreate(target, UriKind.Absolute, out uri)) return;
-                    remote = ConnectWithTimeout(uri.Host, uri.Port > 0 ? uri.Port : 80, 6000);
+                    remote = ConnectSingleTcp(uri.Host, uri.Port > 0 ? uri.Port : 80, 6000);
                     if (remote == null) return;
                     remote.NoDelay = true;
                     var rs = remote.GetStream();
@@ -208,13 +186,92 @@ namespace DeskLite.Modules.Discord
             }
         }
 
-        private static TcpClient ConnectWithTimeout(string host, int port, int timeoutMs)
+        private static void WriteFirstPacket(NetworkStream rs, byte[] first, int got, bool isTlsHello, int fullRec)
         {
+            if (isTlsHello)
+            {
+                int recLen = fullRec - 5;
+                const int splitAt = 2;
+                int rem = recLen - splitAt;
+                byte[] r1 = new byte[5 + splitAt];
+                r1[0] = 0x16; r1[1] = first[1]; r1[2] = first[2];
+                r1[3] = 0x00; r1[4] = (byte)splitAt;
+                Buffer.BlockCopy(first, 5, r1, 5, splitAt);
+
+                byte[] r2 = new byte[5 + rem];
+                r2[0] = 0x16; r2[1] = first[1]; r2[2] = first[2];
+                r2[3] = (byte)((rem >> 8) & 0xFF);
+                r2[4] = (byte)(rem & 0xFF);
+                Buffer.BlockCopy(first, 5 + splitAt, r2, 5, rem);
+
+                rs.Write(r1, 0, r1.Length);
+                rs.Flush();
+                Thread.Sleep(8);
+                rs.Write(r2, 0, r2.Length);
+                if (got > fullRec)
+                    rs.Write(first, fullRec, got - fullRec);
+                rs.Flush();
+            }
+            else
+            {
+                rs.Write(first, 0, got);
+                rs.Flush();
+            }
+        }
+
+        private static TcpClient TryIpWithFirstReply(
+            IPAddress ip, int port, byte[] first, int got, bool isTlsHello, int fullRec,
+            int timeoutMs, out byte[] replyBuf, out int replyLen)
+        {
+            replyBuf = null;
+            replyLen = 0;
+            var tc = new TcpClient(ip.AddressFamily);
+            try
+            {
+                tc.NoDelay = true;
+                var ar = tc.BeginConnect(ip, port, null, null);
+                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) { try { tc.Close(); } catch { } return null; }
+                tc.EndConnect(ar);
+                tc.SendTimeout = timeoutMs;
+                tc.ReceiveTimeout = timeoutMs;
+                var rs = tc.GetStream();
+                WriteFirstPacket(rs, first, got, isTlsHello, fullRec);
+                var buf = new byte[16384];
+                int n = rs.Read(buf, 0, buf.Length);
+                if (n <= 0) { try { tc.Close(); } catch { } return null; }
+                replyBuf = buf;
+                replyLen = n;
+                return tc;
+            }
+            catch
+            {
+                try { tc.Close(); } catch { }
+                return null;
+            }
+        }
+
+        private static TcpClient ConnectAndRaceFirstReply(
+            string host, int port, byte[] first, int got, bool isTlsHello, int fullRec,
+            out byte[] firstReply, out int firstReplyLen)
+        {
+            firstReply = null;
+            firstReplyLen = 0;
+
+            // Fast path: reuse cached live IP that previously completed TLS ServerHello
+            IPAddress cachedIp;
+            if (_goodIpCache.TryGetValue(host, out cachedIp))
+            {
+                var fast = TryIpWithFirstReply(cachedIp, port, first, got, isTlsHello, fullRec, 3000, out firstReply, out firstReplyLen);
+                if (fast != null) return fast;
+                IPAddress removed;
+                _goodIpCache.TryRemove(host, out removed);
+            }
+
             IPAddress[] addrs = null;
             try
             {
                 var all = Dns.GetHostAddresses(host);
-                var v4 = new System.Collections.Generic.List<IPAddress>();
+                var v4 = new List<IPAddress>();
                 foreach (var a in all)
                 {
                     if (a.AddressFamily == AddressFamily.InterNetwork)
@@ -224,21 +281,31 @@ namespace DeskLite.Modules.Discord
             }
             catch { }
 
-            if (addrs == null || addrs.Length <= 1)
+            if (addrs == null || addrs.Length == 0)
             {
-                var tc = new TcpClient();
+                var tc = ConnectSingleTcp(host, port, 5000);
+                if (tc == null) return null;
                 try
                 {
-                    var ar = tc.BeginConnect(host, port, null, null);
-                    if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) { try { tc.Close(); } catch { } return null; }
-                    tc.EndConnect(ar);
+                    tc.NoDelay = true;
+                    WriteFirstPacket(tc.GetStream(), first, got, isTlsHello, fullRec);
                     return tc;
                 }
                 catch { try { tc.Close(); } catch { } return null; }
             }
 
-            // Happy Eyeballs: race all resolved IPs in parallel and pick the first live unblocked IP
+            if (addrs.Length == 1)
+            {
+                var single = TryIpWithFirstReply(addrs[0], port, first, got, isTlsHello, fullRec, 5000, out firstReply, out firstReplyLen);
+                if (single != null) _goodIpCache[host] = addrs[0];
+                return single;
+            }
+
+            // TLS-level Happy Eyeballs: race all IPs in parallel until the first real ServerHello arrives.
+            // Blackholed IPs (e.g. 57.128.238.210) accept TCP SYN fast but stall on TLS, so the live IP wins!
             TcpClient winner = null;
+            byte[] winReply = null;
+            int winReplyLen = 0;
             object gate = new object();
             int pending = addrs.Length;
             using (var ready = new ManualResetEventSlim(false))
@@ -248,29 +315,52 @@ namespace DeskLite.Modules.Discord
                     var targetIp = ip;
                     ThreadPool.QueueUserWorkItem(_ =>
                     {
-                        var tc = new TcpClient(targetIp.AddressFamily);
-                        try
+                        byte[] rep;
+                        int repLen;
+                        var tc = TryIpWithFirstReply(targetIp, port, first, got, isTlsHello, fullRec, 4500, out rep, out repLen);
+                        if (tc != null)
                         {
-                            var ar = tc.BeginConnect(targetIp, port, null, null);
-                            if (ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                            bool took = false;
+                            lock (gate)
                             {
-                                tc.EndConnect(ar);
-                                bool took = false;
-                                lock (gate)
+                                if (winner == null)
                                 {
-                                    if (winner == null) { winner = tc; took = true; }
+                                    winner = tc;
+                                    winReply = rep;
+                                    winReplyLen = repLen;
+                                    took = true;
                                 }
-                                if (took) { ready.Set(); return; }
                             }
+                            if (took)
+                            {
+                                _goodIpCache[host] = targetIp;
+                                ready.Set();
+                                return;
+                            }
+                            try { tc.Close(); } catch { }
                         }
-                        catch { }
-                        try { tc.Close(); } catch { }
                         if (Interlocked.Decrement(ref pending) == 0) ready.Set();
                     });
                 }
-                ready.Wait(timeoutMs);
+                ready.Wait(5000);
             }
+
+            firstReply = winReply;
+            firstReplyLen = winReplyLen;
             return winner;
+        }
+
+        private static TcpClient ConnectSingleTcp(string host, int port, int timeoutMs)
+        {
+            var tc = new TcpClient();
+            try
+            {
+                var ar = tc.BeginConnect(host, port, null, null);
+                if (!ar.AsyncWaitHandle.WaitOne(timeoutMs)) { try { tc.Close(); } catch { } return null; }
+                tc.EndConnect(ar);
+                return tc;
+            }
+            catch { try { tc.Close(); } catch { } return null; }
         }
 
         private static void RelayBidirectional(NetworkStream a, NetworkStream b)
