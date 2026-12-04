@@ -13,6 +13,7 @@ namespace DeskLite.Modules.Fluxer
     /// Built-in zero-VPN DPI bypass HTTP CONNECT proxy using TLS ClientHello Record Fragmentation
     /// + TLS-level Happy Eyeballs (races all resolved IPs until first real ServerHello byte, skipping
     /// blackholed IPs that accept TCP SYN but drop TLS handshake, and caches the winning IP per host).
+    /// Uses dedicated 256KB background threads to avoid .NET ThreadPool starvation on persistent WSS/H2 sockets.
     /// </summary>
     internal sealed class LocalDpiBypassProxy : IDisposable
     {
@@ -26,16 +27,23 @@ namespace DeskLite.Modules.Fluxer
         public int Port { get { return _port; } }
         public string ProxyUrl { get { return _port > 0 ? ("http://127.0.0.1:" + _port) : ""; } }
 
+        private static void SpawnBg(ThreadStart action)
+        {
+            var t = new Thread(action, 256 * 1024);
+            t.IsBackground = true;
+            t.Start();
+        }
+
         public bool EnsureStarted()
         {
             if (_running && _port > 0) return true;
             try
             {
                 _listener = new TcpListener(IPAddress.Loopback, 0);
-                _listener.Start(64);
+                _listener.Start(128);
                 _port = ((IPEndPoint)_listener.LocalEndpoint).Port;
                 _running = true;
-                ThreadPool.QueueUserWorkItem(_ => AcceptLoop());
+                SpawnBg(AcceptLoop);
                 return true;
             }
             catch
@@ -53,7 +61,7 @@ namespace DeskLite.Modules.Fluxer
                 try
                 {
                     var client = _listener.AcceptTcpClient();
-                    ThreadPool.QueueUserWorkItem(_ => HandleClient(client));
+                    SpawnBg(() => HandleClient(client));
                 }
                 catch
                 {
@@ -308,12 +316,14 @@ namespace DeskLite.Modules.Fluxer
             int winReplyLen = 0;
             object gate = new object();
             int pending = addrs.Length;
-            using (var ready = new ManualResetEventSlim(false))
+            var ready = new ManualResetEventSlim(false);
+
+            foreach (var ip in addrs)
             {
-                foreach (var ip in addrs)
+                var targetIp = ip;
+                SpawnBg(() =>
                 {
-                    var targetIp = ip;
-                    ThreadPool.QueueUserWorkItem(_ =>
+                    try
                     {
                         byte[] rep;
                         int repLen;
@@ -334,17 +344,24 @@ namespace DeskLite.Modules.Fluxer
                             if (took)
                             {
                                 _goodIpCache[host] = targetIp;
-                                ready.Set();
+                                try { ready.Set(); } catch { }
                                 return;
                             }
                             try { tc.Close(); } catch { }
                         }
-                        if (Interlocked.Decrement(ref pending) == 0) ready.Set();
-                    });
-                }
-                ready.Wait(5000);
+                    }
+                    catch { }
+                    finally
+                    {
+                        if (Interlocked.Decrement(ref pending) == 0)
+                        {
+                            try { ready.Set(); } catch { }
+                        }
+                    }
+                });
             }
 
+            ready.Wait(5000);
             firstReply = winReply;
             firstReplyLen = winReplyLen;
             return winner;
@@ -365,19 +382,17 @@ namespace DeskLite.Modules.Fluxer
 
         private static void RelayBidirectional(NetworkStream a, NetworkStream b)
         {
-            using (var done = new ManualResetEventSlim(false))
+            var done = new ManualResetEventSlim(false);
+            SpawnBg(() =>
             {
-                ThreadPool.QueueUserWorkItem(_ =>
-                {
-                    try { CopyLoop(b, a); }
-                    catch { }
-                    finally { done.Set(); }
-                });
-                try { CopyLoop(a, b); }
+                try { CopyLoop(b, a); }
                 catch { }
-                try { b.Close(); } catch { }
-                done.Wait(2000);
-            }
+                finally { try { done.Set(); } catch { } }
+            });
+            try { CopyLoop(a, b); }
+            catch { }
+            try { b.Close(); } catch { }
+            done.Wait(2000);
         }
 
         private static void CopyLoop(Stream src, Stream dst)
