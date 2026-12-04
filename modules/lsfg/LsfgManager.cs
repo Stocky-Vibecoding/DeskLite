@@ -1190,18 +1190,14 @@ namespace DeskLite
                 long nowTicks = DateTime.UtcNow.Ticks;
                 long tdTicks = Interlocked.Read(ref _tempDisabledSinceTicks);
                 if (_runStatus == LsfgRunStatus.TempDisabled && tdTicks > 0 &&
-                    TimeSpan.FromTicks(nowTicks - tdTicks).TotalSeconds >= 4.0)
+                    TimeSpan.FromTicks(nowTicks - tdTicks).TotalSeconds >= 30.0)
                 {
                     PostToSta(DeactivateOnSta);
                     return;
                 }
 
-                long zTicks = Interlocked.Read(ref _zeroSizeSinceTicks);
-                if (zTicks > 0 && TimeSpan.FromTicks(nowTicks - zTicks).TotalSeconds >= 3.5)
-                {
-                    PostToSta(DeactivateOnSta);
-                    return;
-                }
+                // Do NOT kill scaling on inputWidth==0 callbacks (newer Lossless.dll builds often omit sizes in status callbacks)
+                // Only deactivate above if the target window itself was actually closed or minimized.
             }
             catch { }
         }

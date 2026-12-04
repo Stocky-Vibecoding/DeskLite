@@ -1379,11 +1379,12 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
         <div class="grid-4" id="ovQuickTilesGrid" style="margin-bottom:14px"></div>
 
         <div class="card" id="ovHotkeysCard" style="display:none">
-          <div class="card-head">
+          <div class="card-head" id="ovHotkeysHead" style="cursor:pointer;user-select:none">
             <div class="card-title">
               <svg viewBox="0 0 24 24"><path d="M18 3a3 3 0 0 0-3 3v12a3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3H6a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3V6a3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3h12a3 3 0 0 0 3-3 3 3 0 0 0-3-3z"/></svg>
               Горячие клавиши DeskLite
             </div>
+            <span class="adv-chev" id="ovHotkeysChev" style="font-size:14px;color:var(--text-3);transition:transform .2s">▾</span>
           </div>
           <div class="card-body" id="ovHotkeysList"></div>
         </div>
@@ -2466,7 +2467,23 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     const hks = ov.hotkeys || [];
     const hkCard = $('ovHotkeysCard');
     const hkHost = $('ovHotkeysList');
+    const hkHead = $('ovHotkeysHead');
+    const hkChev = $('ovHotkeysChev');
     hkCard.style.display = (hks.length && dashConfig.showHotkeys !== false) ? 'block' : 'none';
+    const applyHkCollapse = () => {
+      const collapsed = !!dashConfig.hotkeysCollapsed;
+      hkHost.style.display = collapsed ? 'none' : 'block';
+      if (hkChev) hkChev.style.transform = collapsed ? 'rotate(-90deg)' : 'rotate(0deg)';
+    };
+    if (hkHead && !hkHead._boundCollapse) {
+      hkHead._boundCollapse = true;
+      hkHead.onclick = () => {
+        dashConfig.hotkeysCollapsed = !dashConfig.hotkeysCollapsed;
+        applyHkCollapse();
+        saveDashConfig();
+      };
+    }
+    applyHkCollapse();
     hkHost.innerHTML = '';
     hks.forEach(h => {
       const r = document.createElement('div');
