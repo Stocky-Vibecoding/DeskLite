@@ -64,17 +64,22 @@
           <div class="row-ctrl"><button class="btn btn-primary" id="btnAndWhpx">Включить WHPX</button></div>
         </div>
         <div class="row">
-          <div class="row-info"><div class="row-label">Масштаб окон (DPI) и графика GPU</div><div class="row-desc">По умолчанию 140 DPI (1536×960) + аппаратный ANGLE Direct3D11 (60 FPS)</div></div>
+          <div class="row-info"><div class="row-label">Масштаб окон Android (DPI)</div><div class="row-desc">По умолчанию 140 DPI (1536×960) для компактного десктопного вида</div></div>
           <div class="row-ctrl">
-            <select class="select" id="cmbAndScreen" style="min-width:155px">
+            <select class="select" id="cmbAndScreen" style="min-width:170px">
               <option value="0">Десктоп (140 DPI)</option>
               <option value="1">Средний (160 DPI)</option>
               <option value="2">Крупный (200 DPI)</option>
             </select>
-            <select class="select" id="cmbAndGpu" style="min-width:155px">
-              <option value="0">GPU: ANGLE (60 FPS)</option>
-              <option value="3">GPU: Host (Vulkan)</option>
-              <option value="2">GPU: Software (CPU)</option>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Ускорение графики (GPU)</div><div class="row-desc">ANGLE Direct3D11 даёт плавные 60 FPS на видеокарте</div></div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbAndGpu" style="min-width:170px">
+              <option value="0">ANGLE (60 FPS, реком.)</option>
+              <option value="3">Host (Vulkan)</option>
+              <option value="2">Software (CPU)</option>
             </select>
           </div>
         </div>
@@ -87,25 +92,32 @@
           <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAutoRes"><span class="switch-track"></span></label></div>
         </div>
         <div class="row" id="rowAndManualRes" style="display:none">
-          <div class="row-info"><div class="row-label">Ручной лимит ОЗУ и CPU</div></div>
+          <div class="row-info"><div class="row-label">Ручной лимит ОЗУ</div></div>
           <div class="row-ctrl">
             <select class="select" id="cmbAndRam"><option value="2048">2 ГБ</option><option value="3072">3 ГБ</option><option value="4096">4 ГБ</option></select>
+          </div>
+        </div>
+        <div class="row" id="rowAndManualCores" style="display:none">
+          <div class="row-info"><div class="row-label">Количество ядер CPU</div></div>
+          <div class="row-ctrl">
             <select class="select" id="cmbAndCores"><option value="2">2 ядра</option><option value="4">4 ядра</option><option value="6">6 ядер</option></select>
           </div>
         </div>
         <div class="row">
-          <div class="row-info"><div class="row-label">Авто-сон в 0 МБ после закрытия окон / Quick Boot</div></div>
-          <div class="row-ctrl" style="gap:10px">
-            <span style="font-size:11px;color:var(--text-3)">Сон</span><label class="switch"><input type="checkbox" id="swAndAutoSleep"><span class="switch-track"></span></label>
-            <span style="font-size:11px;color:var(--text-3)">QuickBoot</span><label class="switch"><input type="checkbox" id="swAndQuickBoot"><span class="switch-track"></span></label>
-          </div>
+          <div class="row-info"><div class="row-label">Авто-сон в 0 МБ после закрытия окон</div><div class="row-desc">Через 20 с сохраняет состояние и полностью освобождает ОЗУ</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAutoSleep"><span class="switch-track"></span></label></div>
         </div>
         <div class="row">
-          <div class="row-info"><div class="row-label">Ассоциация .apk и ярлыки в Пуск / на стол</div><div class="row-desc" id="lblAndAssoc">Двойной клик по .apk</div></div>
-          <div class="row-ctrl" style="gap:10px">
-            <span style="font-size:11px;color:var(--text-3)">.apk</span><label class="switch"><input type="checkbox" id="swAndAssoc"><span class="switch-track"></span></label>
-            <span style="font-size:11px;color:var(--text-3)">Ярлыки</span><label class="switch"><input type="checkbox" id="swAndShortcut"><span class="switch-track"></span></label>
-          </div>
+          <div class="row-info"><div class="row-label">Быстрый старт (Quick Boot)</div><div class="row-desc">Запуск за 3–6 секунд из сохранённого снимка</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndQuickBoot"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Ассоциация файлов .apk с DeskLite</div><div class="row-desc" id="lblAndAssoc">Двойной клик по .apk</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndAssoc"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Создавать ярлыки на Рабочий стол и в «Пуск»</div><div class="row-desc">С оригинальной иконкой установленного APK</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndShortcut"><span class="switch-track"></span></label></div>
         </div>
         <div class="row">
           <div class="row-info"><div class="row-label">Папка среды Android 14</div><div class="mono-note" id="lblAndDir">D:\DeskLiteAndroid</div></div>
@@ -202,6 +214,8 @@
       $('swAndAutoRes').checked = d.autoResources !== false;
       $('swAndAutoSleep').checked = d.autoSleepEnabled !== false;
       $('rowAndManualRes').style.display = (d.autoResources !== false) ? 'none' : 'flex';
+      $('rowAndManualCores').style.display = (d.autoResources !== false) ? 'none' : 'flex';
+      $('rowAndManualCores').style.display = (d.autoResources !== false) ? 'none' : 'flex';
       if (d.autoResourcesLabel) $('lblAndAutoRes').textContent = d.autoResourcesLabel;
       $('cmbAndRam').value = String(d.AndroidRamMb || 3072);
       $('cmbAndCores').value = String(d.AndroidCpuCores || 4);
