@@ -1,21 +1,69 @@
+<style>
+.fg-engine-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.fg-eng-card{position:relative;display:flex;align-items:center;gap:12px;padding:13px 15px;border-radius:14px;background:var(--bg-card);border:1px solid var(--border);cursor:pointer;text-align:left;transition:border-color .16s,background .16s,box-shadow .16s,transform .12s;box-shadow:var(--sheen);width:100%}
+.fg-eng-card:hover{border-color:var(--border-strong);background:var(--bg-card-elev);transform:translateY(-1px)}
+.fg-eng-card.active{border-color:rgba(var(--accent-rgb),0.55);background:linear-gradient(135deg,rgba(var(--accent-rgb),0.13) 0%,rgba(var(--accent-rgb),0.025) 65%,var(--bg-card) 100%);box-shadow:0 0 0 1px rgba(var(--accent-rgb),0.22),0 8px 24px rgba(var(--accent-rgb),0.10)}
+.fg-eng-card.pro-card{background:linear-gradient(135deg,rgba(var(--accent-rgb),0.06) 0%,rgba(56,189,248,0.03) 50%,var(--bg-card) 100%);border-color:rgba(var(--accent-rgb),0.24)}
+.fg-eng-card.pro-card.active{border-color:var(--accent);background:linear-gradient(135deg,rgba(var(--accent-rgb),0.19) 0%,rgba(56,189,248,0.07) 58%,var(--bg-card) 100%);box-shadow:0 0 0 1px rgba(var(--accent-rgb),0.38),0 10px 28px rgba(var(--accent-rgb),0.18)}
+.fg-eng-ico{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;background:rgba(255,255,255,0.045);border:1px solid var(--border);color:var(--text-2);flex-shrink:0;transition:all .16s}
+.fg-eng-ico svg{width:19px;height:19px;stroke:currentColor;stroke-width:1.9;fill:none}
+.fg-eng-card.active .fg-eng-ico{background:var(--accent-dim);border-color:rgba(var(--accent-rgb),0.38);color:var(--accent);box-shadow:0 0 14px var(--accent-glow)}
+.fg-eng-card.pro-card .fg-eng-ico{color:var(--accent);border-color:rgba(var(--accent-rgb),0.28)}
+.fg-eng-body{flex:1;min-width:0}
+.fg-eng-top{display:flex;align-items:center;gap:7px;margin-bottom:2px}
+.fg-eng-name{font-size:14px;font-weight:700;color:var(--text-1);letter-spacing:-0.01em}
+.fg-eng-badge{font-size:10px;font-weight:750;padding:1px 6px;border-radius:99px;letter-spacing:0.04em;text-transform:uppercase;background:rgba(255,255,255,0.07);color:var(--text-2);border:1px solid var(--border)}
+.fg-eng-badge.pro{background:var(--accent);color:var(--accent-text);border-color:transparent;box-shadow:0 0 10px var(--accent-glow)}
+.fg-eng-sub{font-size:11.5px;color:var(--text-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fg-eng-check{width:20px;height:20px;border-radius:99px;border:1.5px solid var(--border-strong);display:flex;align-items:center;justify-content:center;flex-shrink:0;color:transparent;transition:all .16s}
+.fg-eng-card.active .fg-eng-check{background:var(--accent);border-color:var(--accent);color:var(--accent-text);box-shadow:0 0 10px var(--accent-glow)}
+.fg-eng-check svg{width:12px;height:12px;stroke:currentColor;stroke-width:2.8;fill:none}
+</style>
+
 <div class="page-head">
   <div>
     <div class="page-title">Генерация кадров</div>
-    <div class="page-sub" id="fgPageSub">Единый центр генерации кадров: LSFG (Steam), бесплатный FlyHigh Neural FG и FrameGen Pro</div>
-  </div>
-  <div class="seg" id="segUnifiedEngine">
-    <button class="seg-btn" data-eng="lsfg" id="btnEngLsfg">LSFG</button>
-    <button class="seg-btn" data-eng="flyhigh" id="btnEngFlyHigh">FlyHigh Free</button>
-    <button class="seg-btn" data-eng="pro" id="btnEngPro" style="display:none">FrameGen Pro</button>
+    <div class="page-sub" id="fgPageSub">Lossless Scaling (Steam) и фирменный движок DeskLite FrameGen Pro</div>
   </div>
 </div>
 
-<!-- Auto-fallback notice when Steam LSFG license (AppID 993090) is missing -->
+<!-- Prominent visual 2-card selector shown ONLY when DeskLite FrameGen Pro is installed -->
+<div class="fg-engine-grid" id="fgProSwitcher" style="display:none">
+  <button type="button" class="fg-eng-card" id="cardEngBase">
+    <div class="fg-eng-ico">
+      <svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="14" rx="2"/><path d="M8 20h8M12 18v2"/></svg>
+    </div>
+    <div class="fg-eng-body">
+      <div class="fg-eng-top">
+        <span class="fg-eng-name" id="cardBaseTitle">LSFG (Steam)</span>
+        <span class="fg-eng-badge" id="cardBaseBadge">STEAM</span>
+      </div>
+      <div class="fg-eng-sub" id="cardBaseSub">Lossless Scaling 3.1 • профили и классический рендер</div>
+    </div>
+    <div class="fg-eng-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+  </button>
+
+  <button type="button" class="fg-eng-card pro-card" id="cardEngPro">
+    <div class="fg-eng-ico">
+      <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+    </div>
+    <div class="fg-eng-body">
+      <div class="fg-eng-top">
+        <span class="fg-eng-name">DeskLite FrameGen</span>
+        <span class="fg-eng-badge pro">PRO</span>
+      </div>
+      <div class="fg-eng-sub" id="cardProSub">NVOFA 5.0 HW • DX12 Compute • HUD-маски • Цветокор</div>
+    </div>
+    <div class="fg-eng-check"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg></div>
+  </button>
+</div>
+
+<!-- Auto-fallback notice ONLY when Steam LSFG license (AppID 993090) is missing -->
 <div class="card" id="fgFallbackBanner" style="display:none;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08)">
   <div class="card-pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
     <div style="flex:1;min-width:220px">
       <div style="font-size:13px;font-weight:650;color:#fbbf24">Лицензия Lossless Scaling в Steam (AppID 993090) не найдена</div>
-      <div style="font-size:12px;color:var(--text-2);margin-top:2px">Автоматически включён бесплатный нейросетевой движок <b>FlyHigh Neural FG v0.8.2</b> (Vulkan / DX12, 0 ₽).</div>
+      <div style="font-size:12px;color:var(--text-2);margin-top:2px">Автоматически включён бесплатный резервный движок <b>FlyHigh Neural FG v0.8.2</b>.</div>
     </div>
     <div style="display:flex;gap:6px">
       <button class="btn" id="btnBannerSteam" style="font-size:12px">Steam LSFG</button>
@@ -196,7 +244,7 @@
       </div>
 
       <div class="card">
-        <div class="card-head"><div class="card-title">Видеокарта, монитор и Steam</div></div>
+        <div class="card-head"><div class="card-title">Видеокарта, монитор и резервный движок</div></div>
         <div class="card-body">
           <div class="row">
             <div class="row-info"><div class="row-label">Видеокарта для генерации</div></div>
@@ -214,20 +262,28 @@
               <button class="btn" id="btnLsfgOpenDir">Открыть</button>
             </div>
           </div>
+          <!-- Quiet, unobtrusive toggle for FlyHigh when LSFG license IS present -->
+          <div class="row" id="rowUseFlyHighOverride">
+            <div class="row-info">
+              <div class="row-label">Использовать бесплатный FlyHigh вместо LSFG</div>
+              <div class="row-desc">Экспериментальный резервный режим (обычно включается сам, только если нет лицензии Steam)</div>
+            </div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swUseFlyHigh"><span class="switch-track"></span></label></div>
+          </div>
         </div>
       </div>
     </div>
   </div>
 </div>
 
-<!-- ==================== PANEL 2: FLYHIGH NEURAL FG (FREE) ==================== -->
+<!-- ==================== PANEL 2: FLYHIGH NEURAL FG (AUTO FALLBACK / QUIET OVERRIDE) ==================== -->
 <div id="panelFlyHigh" style="display:none">
   <div class="hero" id="heroFlyHigh">
     <div class="hero-left">
       <div class="hero-ico" style="color:var(--accent)"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
       <div>
         <div class="hero-title" id="fhTitle">FlyHigh Neural FG (Бесплатно)</div>
-        <div class="hero-desc" id="fhDesc">Нейросетевая генерация кадров на Vulkan Tensor Cores / DX12</div>
+        <div class="hero-desc" id="fhDesc">Резервная нейросетевая генерация кадров (Vulkan / DX12)</div>
       </div>
     </div>
     <div class="hero-right">
@@ -238,32 +294,9 @@
 
   <div class="card">
     <div class="card-head">
-      <div class="card-title">Общий рантайм FlyHigh v0.8.2</div>
-      <div style="display:flex;gap:6px">
-        <button class="btn btn-primary" id="btnFhDownload">Скачать / Обновить</button>
-        <button class="btn" id="btnFhOpenDir">Папка</button>
-      </div>
+      <div class="card-title">Параметры FlyHigh Neural FG</div>
+      <button class="btn" id="btnFhBackToLsfg" style="display:none;font-size:12px">Вернуться к LSFG</button>
     </div>
-    <div class="card-body">
-      <div class="row">
-        <div class="row-info">
-          <div class="row-label" id="lblFhRuntimeStatus">Проверка рантайма...</div>
-          <div class="mono-note" id="lblFhRuntimePath">%LOCALAPPDATA%\DeskLite\flyhigh</div>
-        </div>
-        <div class="row-ctrl">
-          <span class="pill" id="lblFhGpuBadge">Vulkan tc-f16</span>
-        </div>
-      </div>
-      <div id="fhProgressWrap" style="display:none;padding:4px 14px 12px">
-        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden">
-          <div id="fhProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width .2s"></div>
-        </div>
-      </div>
-    </div>
-  </div>
-
-  <div class="card">
-    <div class="card-head"><div class="card-title">Параметры FlyHigh Neural FG</div></div>
     <div class="card-body">
       <div class="row">
         <div class="row-info"><div class="row-label">Множитель кадров</div><div class="row-desc">×2 — оптимальный баланс плавности и минимальной задержки</div></div>
@@ -295,7 +328,7 @@
         </div>
       </div>
       <div class="row">
-        <div class="row-info"><div class="row-label">Авто-защита статичного HUD (keep_static)</div><div class="row-desc">Не интерполирует неподвижные элементы интерфейса и субтитры</div></div>
+        <div class="row-info"><div class="row-label">Авто-защита статичного HUD (keep_static)</div></div>
         <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFhStatic"><span class="switch-track"></span></label></div>
       </div>
       <div class="row">
@@ -313,9 +346,35 @@
       </div>
     </div>
   </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Общий рантайм FlyHigh v0.8.2</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-primary" id="btnFhDownload">Скачать / Обновить</button>
+        <button class="btn" id="btnFhOpenDir">Папка</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label" id="lblFhRuntimeStatus">Проверка рантайма...</div>
+          <div class="mono-note" id="lblFhRuntimePath">%LOCALAPPDATA%\DeskLite\flyhigh</div>
+        </div>
+        <div class="row-ctrl">
+          <span class="pill" id="lblFhGpuBadge">Vulkan tc-f16</span>
+        </div>
+      </div>
+      <div id="fhProgressWrap" style="display:none;padding:4px 14px 12px">
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden">
+          <div id="fhProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width .2s"></div>
+        </div>
+      </div>
+    </div>
+  </div>
 </div>
 
-<!-- ==================== PANEL 3: FRAMEGEN PRO HYBRID (ONLY WHEN PRO MODULE INSTALLED) ==================== -->
+<!-- ==================== PANEL 3: DESKLITE FRAMEGEN PRO (ONLY WHEN PRO MODULE INSTALLED) ==================== -->
 <div id="panelFrameGenPro" style="display:none">
   <div class="hero" id="heroFgPro">
     <div class="hero-left">
@@ -323,8 +382,8 @@
         <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
       </div>
       <div>
-        <div class="hero-title" id="fgTitle">FrameGen Pro (Гибрид)</div>
-        <div class="hero-desc" id="fgDesc">NVOFA 5.0 HW + нейросеть FlyHigh (tc-f16) + DX12 NeuralRefine / HUD-маски</div>
+        <div class="hero-title" id="fgTitle">DeskLite FrameGen Pro</div>
+        <div class="hero-desc" id="fgDesc">100% GPU: NVOFA 5.0 HW + DX12 Async Compute + HUD-маски + Улучшение картинки</div>
       </div>
     </div>
     <div class="hero-right">
@@ -349,7 +408,7 @@
     </div>
     <div class="tele-card" style="padding:10px 12px">
       <div class="tele-top"><span class="tele-label">ДВИЖОК</span></div>
-      <div style="font-size:12px;font-weight:650;color:var(--text-1);margin-top:6px" id="fgStatBackend">Hybrid: NVOFA + FlyHigh</div>
+      <div style="font-size:12px;font-weight:650;color:var(--text-1);margin-top:6px" id="fgStatBackend">NVOFA 5.0 HW</div>
     </div>
   </div>
 
@@ -380,24 +439,12 @@
         <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgTarget" min="60" max="240" step="5"><span class="slider-val" id="lblFgTarget">100 FPS</span></div></div>
       </div>
       <div class="row">
-        <div class="row-info"><div class="row-label">Архитектура пайплайна</div><div class="row-desc" id="lblFgProbe">Проверка NVOFA + FlyHigh...</div></div>
-        <div class="row-ctrl">
-          <select class="select" id="cmbFgBackend" style="min-width:240px">
-            <option value="0">Авто (Гибрид FlyHigh + NVOFA 5.0 → DX12)</option>
-            <option value="3">Гибрид: FlyHigh tc-f16 + NVOFA 5.0 + DX12</option>
-            <option value="1">NVOFA 5.0 HW (минимальная задержка)</option>
-            <option value="2">DX12 Compute Flow (iGPU / Dual-GPU)</option>
-          </select>
-          <button class="btn" id="btnFgProbe">Тест</button>
-        </div>
-      </div>
-      <div class="row">
         <div class="row-info"><div class="row-label">Flow Scale</div><div class="row-desc">50% — оптимальный баланс качества и скорости NVOFA</div></div>
         <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgFlow" min="25" max="100" step="5"><span class="slider-val" id="lblFgFlow">50%</span></div></div>
       </div>
       <div class="row">
         <div class="row-info">
-          <div class="row-label">DX12 NeuralRefine доработка кадров</div>
+          <div class="row-label">DX12 Mini-CNN NeuralRefine</div>
           <div class="row-desc">Убирает ореолы, гостинг и доводит края после синтеза</div>
         </div>
         <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFgNeural"><span class="switch-track"></span></label></div>
@@ -469,7 +516,7 @@
     <button class="adv-toggle" id="btnAdvFg">
       <span class="adv-left">
         <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        <span>GPU, горячие клавиши и резкость (Pro)</span>
+        <span>Бэкенд, GPU, хоткей и резкость (Pro)</span>
       </span>
       <span class="adv-chev">▾</span>
     </button>
@@ -477,7 +524,19 @@
       <div class="card">
         <div class="card-body">
           <div class="row">
-            <div class="row-info"><div class="row-label">Дополнительный хоткей Pro (работает и общий Ctrl+Alt+S)</div></div>
+            <div class="row-info"><div class="row-label">Бэкенд оптического потока</div><div class="row-desc" id="lblFgProbe">Проверка NVOFA...</div></div>
+            <div class="row-ctrl">
+              <select class="select" id="cmbFgBackend" style="min-width:225px">
+                <option value="0">Авто (NVOFA 5.0 HW → DX12, 100% GPU)</option>
+                <option value="1">NVOFA 5.0 HW (блок RTX)</option>
+                <option value="2">DX12 Compute Flow (iGPU / Dual-GPU)</option>
+                <option value="3">Гибрид: FlyHigh + NVOFA (эксперим.)</option>
+              </select>
+              <button class="btn" id="btnFgProbe">Тест</button>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Отдельный хоткей Pro (работает и общий Ctrl+Alt+S)</div></div>
             <div class="row-ctrl">
               <div class="hk-wrap">
                 <button class="hk-rec" id="hkFgToggle" data-hk-key="hotkey">Ctrl+Alt+G</button>
@@ -585,10 +644,17 @@
     if (clr) clr.onclick = () => sendPro('set', { key: 'hotkey', value: 'Off' });
   })();
 
-  // Unified Engine Switcher
-  $('segUnifiedEngine').querySelectorAll('.seg-btn').forEach(b => {
-    b.onclick = () => send('selectEngine', { engine: b.dataset.eng });
-  });
+  // Prominent 2-card Engine Switcher (Base vs DeskLite FrameGen Pro)
+  $('cardEngBase').onclick = () => {
+    const licOk = cur && cur.licenseOk;
+    send('selectEngine', { engine: licOk ? 'lsfg' : 'flyhigh' });
+  };
+  $('cardEngPro').onclick = () => send('selectEngine', { engine: 'pro' });
+
+  // Quiet bottom FlyHigh toggle (only when LSFG license exists)
+  $('swUseFlyHigh').onchange = e => send('selectEngine', { engine: e.target.checked ? 'flyhigh' : 'lsfg' });
+  $('btnFhBackToLsfg').onclick = () => send('selectEngine', { engine: 'lsfg' });
+
   $('btnBannerSteam').onclick = () => send('openSteam');
   $('btnBannerPickLsfg').onclick = () => send('pickDir');
 
@@ -702,7 +768,7 @@
     });
   }
 
-  // FrameGen Pro Hybrid Controls
+  // FrameGen Pro Controls
   $('btnFgToggle').onclick = () => sendPro('toggle');
   $('btnFgProbe').onclick = () => sendPro('probe');
   $('btnFgDrawMasks').onclick = () => sendPro('drawMasksOverlay');
@@ -789,10 +855,9 @@
 
   function applyProState(p) {
     if (!p) return;
-    $('fgTitle').textContent = p.active ? ('FrameGen Pro активен' + (p.targetTitle ? (' • ' + p.targetTitle) : '')) : 'FrameGen Pro (Гибрид)';
-    $('fgDesc').textContent = p.lastError || p.probeInfo || 'NVOFA 5.0 HW + FlyHigh Neural (tc-f16) + DX12 Refine';
-    const hasFh = !!(cur && cur.fhInstalled);
-    $('fgPill').textContent = !p.dllReady ? 'НЕТ DLL' : (p.active ? (p.paused ? 'ПАУЗА' : 'АКТИВЕН') : (p.countdown ? (p.countdownSec + 'С...') : (hasFh && p.nvofaAvailable ? 'HYBRID OK' : (p.nvofaAvailable ? 'NVOFA 5.0 OK' : 'DX12 FLOW'))));
+    $('fgTitle').textContent = p.active ? ('FrameGen Pro активен' + (p.targetTitle ? (' • ' + p.targetTitle) : '')) : 'DeskLite FrameGen Pro';
+    $('fgDesc').textContent = p.lastError || p.probeInfo || '100% GPU: NVOFA 5.0 HW + DX12 Async Compute + HUD-маски';
+    $('fgPill').textContent = !p.dllReady ? 'НЕТ DLL' : (p.active ? (p.paused ? 'ПАУЗА' : 'АКТИВЕН') : (p.countdown ? (p.countdownSec + 'С...') : (p.nvofaAvailable ? 'NVOFA 5.0 OK' : 'DX12 FLOW')));
     $('fgPill').style.color = !p.dllReady ? 'var(--rose)' : (p.active ? 'var(--accent)' : 'var(--text-2)');
     M.setHeroClass('heroFgPro', p.active ? 'state-on' : (!p.dllReady ? 'state-rose' : ''));
     $('btnFgToggle').disabled = !p.dllReady;
@@ -801,8 +866,11 @@
     $('fgStatBase').textContent = p.active ? String(Math.round(p.baseFps || 0)) : '—';
     $('fgStatOut').textContent = p.active ? String(Math.round(p.outputFps || 0)) : '—';
     $('fgStatGpu').innerHTML = p.active ? ((p.totalGpuMs || 0).toFixed(1) + '<small>мс</small>') : '—<small>мс</small>';
-    $('fgStatBackend').textContent = p.backendName || (hasFh && p.nvofaAvailable ? 'Hybrid: FlyHigh + NVOFA 5.0' : (p.nvofaAvailable ? 'NVOFA 5.0 HW' : 'DX12 Compute Flow'));
+    $('fgStatBackend').textContent = p.backendName || (p.nvofaAvailable ? 'NVOFA 5.0 HW' : 'DX12 Compute Flow');
     $('lblFgProbe').textContent = p.probeInfo || '';
+    $('cardProSub').textContent = p.active
+      ? ('Активен • ' + Math.round(p.baseFps || 0) + ' → ' + Math.round(p.outputFps || 0) + ' FPS')
+      : 'NVOFA 5.0 HW • DX12 Compute • HUD-маски • Цветокор';
 
     M.setSegActive('segFgMode', p.mode || 0, true);
     M.setSegActive('segFgMult', p.multiplier || 2, true);
@@ -857,11 +925,33 @@
       cur = d;
       const eng = d.effectiveEngine || (d.licenseOk ? 'lsfg' : 'flyhigh');
       const proOk = !!d.proInstalled;
-      $('btnEngPro').style.display = proOk ? 'inline-flex' : 'none';
-      $('btnEngLsfg').textContent = d.licenseOk ? 'LSFG (Steam)' : 'LSFG (нет лиц.)';
-      $('segUnifiedEngine').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.eng === eng));
+      const licOk = !!d.licenseOk;
 
-      $('fgFallbackBanner').style.display = d.autoFallbackActive ? 'block' : 'none';
+      // Prominent 2-card selector ONLY when Pro is installed
+      $('fgProSwitcher').style.display = proOk ? 'grid' : 'none';
+      $('fgPageSub').textContent = proOk
+        ? 'Выберите движок генерации кадров: классический LSFG или фирменный DeskLite FrameGen Pro'
+        : (licOk ? 'Интеграция Lossless Scaling (Steam AppID 993090) с профилями и хоткеями' : 'Автоматический бесплатный режим FlyHigh Neural FG (лицензия LSFG не найдена)');
+
+      $('cardEngBase').classList.toggle('active', eng !== 'pro');
+      $('cardEngPro').classList.toggle('active', eng === 'pro');
+      if (licOk) {
+        $('cardBaseTitle').textContent = (eng === 'flyhigh') ? 'FlyHigh (резерв)' : 'Lossless Scaling';
+        $('cardBaseBadge').textContent = (eng === 'flyhigh') ? 'FREE' : 'LSFG';
+        $('cardBaseSub').textContent = (eng === 'flyhigh') ? 'Включён резервный FlyHigh (переключается в доп. меню)' : ('Steam v' + (d.ver || '3.2') + ' • профили игр и классический LSFG');
+      } else {
+        $('cardBaseTitle').textContent = 'FlyHigh Neural';
+        $('cardBaseBadge').textContent = 'FREE';
+        $('cardBaseSub').textContent = 'Бесплатный авто-фолбэк (лицензия LSFG не найдена)';
+      }
+
+      // Quiet bottom toggle inside LSFG Advanced Settings
+      $('rowUseFlyHighOverride').style.display = licOk ? 'flex' : 'none';
+      $('swUseFlyHigh').checked = (eng === 'flyhigh');
+      $('btnFhBackToLsfg').style.display = licOk ? 'inline-flex' : 'none';
+
+      // Show yellow fallback banner ONLY if Steam license is absent and user isn't on Pro
+      $('fgFallbackBanner').style.display = (!licOk && eng === 'flyhigh') ? 'block' : 'none';
       $('panelLsfg').style.display = (eng === 'lsfg') ? 'block' : 'none';
       $('panelFlyHigh').style.display = (eng === 'flyhigh') ? 'block' : 'none';
       $('panelFrameGenPro').style.display = (eng === 'pro' && proOk) ? 'block' : 'none';
@@ -893,7 +983,6 @@
       // Update LSFG UI
       $('swLsfgEnabled').checked = !!d.LsfgEnabled;
       if (!M.isRecording($('hkLsfgToggle'))) $('hkLsfgToggle').textContent = d.hk || 'Ctrl+Alt+S';
-      const licOk = !!d.licenseOk;
       $('lsfgTitle').textContent = d.active ? ('LSFG активен' + (d.winTitle ? (' • ' + d.winTitle) : '')) : (!licOk ? 'Требуется лицензия Lossless Scaling в Steam' : 'Генерация кадров (LSFG)');
       $('lsfgDesc').textContent = d.note || '';
       $('lsfgPill').textContent = !licOk ? 'ЛИЦЕНЗИЯ STEAM' : (d.active ? 'АКТИВЕН' : (d.countdown ? (d.countdownSec + 'С...') : (d.mode === 1 ? 'NATIVE DLL' : 'ГОТОВ')));
@@ -930,7 +1019,6 @@
       M.setOptions($('cmbLsfgDisp'), dispOpts, d.LsfgDisplayId || 0);
       renderProfiles(d);
 
-      // Update Pro panel if installed
       if (proOk && d.proState) applyProState(d.proState);
     }
   });
