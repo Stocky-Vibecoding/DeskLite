@@ -43,7 +43,7 @@ namespace DeskLite.Modules.Lsfg
             _host = host;
             _s = host.Settings;
             _profiles = LsfgProfileStore.Load();
-            _flyHigh = new FlyHighFreeEngine(_s);
+            _flyHigh = new FlyHighFreeEngine(_s, _host.GetModuleDir(Id));
             LoadModuleConfig();
 
             _flyHigh.StateChanged += PushUnifiedState;

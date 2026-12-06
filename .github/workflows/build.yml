@@ -58,6 +58,20 @@ jobs:
             $mid = $dir.Name
             $st = "$PWD\dist\stage\$mid"
             New-Item -ItemType Directory -Force -Path $st | Out-Null
+
+            $nativeDir = Join-Path $dir.FullName "native"
+            if (Test-Path (Join-Path $nativeDir "CMakeLists.txt")) {
+              Write-Host "Building native C++20 engine for $mid..."
+              $buildDir = "$PWD\dist\native_build\$mid"
+              cmake -S $nativeDir -B $buildDir -A x64
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+              cmake --build $buildDir --config Release --parallel
+              if ($LASTEXITCODE -ne 0) { exit 1 }
+              Get-ChildItem "$buildDir\Release" -Filter "*.dll" | ForEach-Object {
+                Copy-Item $_.FullName "$st\$($_.Name)" -Force
+              }
+            }
+
             $modCs = Get-ChildItem $dir.FullName -Filter "*.cs" | ForEach-Object { $_.FullName }
             $extra = @()
             if ($mid -in @("style","voice")) { $extra += $winrtRefs }

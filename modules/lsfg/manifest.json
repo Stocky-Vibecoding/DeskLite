@@ -1,7 +1,7 @@
 {
   "id": "lsfg",
   "name": "Генерация кадров",
-  "version": "2.3.1",
+  "version": "2.4.0",
   "minCoreVersion": "2.2.0",
   "tabOrder": 30,
   "hasTab": true,
