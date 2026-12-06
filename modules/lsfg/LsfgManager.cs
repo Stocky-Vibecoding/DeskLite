@@ -127,9 +127,19 @@ namespace DeskLite
         // Hidden STA message-pump host so Lossless.dll always runs on an STA thread without blocking DeskLite UI
         private class StaDispatcherControl : Control
         {
+            public event Action HotkeyTriggered;
             public StaDispatcherControl()
             {
                 CreateHandle();
+            }
+            protected override void WndProc(ref Message m)
+            {
+                if (m.Msg == NativeMethods.WM_HOTKEY)
+                {
+                    var cb = HotkeyTriggered;
+                    if (cb != null) { try { cb(); } catch { } }
+                }
+                base.WndProc(ref m);
             }
         }
 
@@ -157,6 +167,9 @@ namespace DeskLite
 
         private NativeMethods.LowLevelKeyboardProc _llHookProc;
         private IntPtr _llHookHandle = IntPtr.Zero;
+        private bool _regHotkeyOk;
+        private const int HK_LSFG_ID = 0x51F6;
+        private int _watchdogTickCount;
         private bool _hotkeyHeld;
         private int _lastHotkeyTick;
         private int _lastTargetDownTick;
@@ -246,6 +259,15 @@ namespace DeskLite
             try
             {
                 _hookCtrl = new StaDispatcherControl();
+                _hookCtrl.HotkeyTriggered += () =>
+                {
+                    int now = Environment.TickCount;
+                    if (unchecked(now - _lastHotkeyTick) > 350)
+                    {
+                        _lastHotkeyTick = now;
+                        ThreadPool.QueueUserWorkItem(_ => PostToSta(ToggleOnSta));
+                    }
+                };
                 _hookReady.Set();
                 UpdateHotkeyHookOnHookThread(false);
                 Application.Run();
@@ -283,13 +305,29 @@ namespace DeskLite
         private void UpdateHotkeyHookOnHookThread(bool forceReinstall)
         {
             uint dVk; bool dc, da, ds; int dmx;
-            bool hasHk = HotkeyUtil.TryParse(HotkeyUtil.ResolveLsfgHotkey(_s), out dVk, out dc, out da, out ds, out dmx) && dmx == 0;
+            bool hasHk = HotkeyUtil.TryParse(HotkeyUtil.ResolveLsfgHotkey(_s), out dVk, out dc, out da, out ds, out dmx) && dmx == 0 && dVk != 0;
             bool needHook = !_disposed && _s.LsfgEnabled && hasHk;
-            if (forceReinstall && _llHookHandle != IntPtr.Zero)
+
+            if (forceReinstall || !needHook)
             {
                 UnhookKeyboardOnHookThread();
             }
-            if (needHook && _llHookHandle == IntPtr.Zero)
+
+            if (!needHook) return;
+
+            // Primary: kernel-guaranteed Win32 RegisterHotKey (NEVER dropped by Windows LowLevelHooksTimeout during heavy games!)
+            if (!_regHotkeyOk && _hookCtrl != null && _hookCtrl.IsHandleCreated)
+            {
+                try
+                {
+                    uint mods = HotkeyUtil.ToWin32Mods(dc, da, ds);
+                    _regHotkeyOk = NativeMethods.RegisterHotKey(_hookCtrl.Handle, HK_LSFG_ID, mods, dVk);
+                }
+                catch { _regHotkeyOk = false; }
+            }
+
+            // Fallback: WH_KEYBOARD_LL only if RegisterHotKey was already claimed by another app
+            if (!_regHotkeyOk && _llHookHandle == IntPtr.Zero)
             {
                 try
                 {
@@ -303,14 +341,15 @@ namespace DeskLite
                 }
                 catch { }
             }
-            else if (!needHook && _llHookHandle != IntPtr.Zero)
-            {
-                UnhookKeyboardOnHookThread();
-            }
         }
 
         private void UnhookKeyboardOnHookThread()
         {
+            if (_regHotkeyOk && _hookCtrl != null && _hookCtrl.IsHandleCreated)
+            {
+                try { NativeMethods.UnregisterHotKey(_hookCtrl.Handle, HK_LSFG_ID); } catch { }
+                _regHotkeyOk = false;
+            }
             if (_llHookHandle != IntPtr.Zero)
             {
                 try { NativeMethods.UnhookWindowsHookEx(_llHookHandle); } catch { }
@@ -486,7 +525,8 @@ namespace DeskLite
         {
             if (_disposed) return;
 
-            PostToHook(() => UpdateHotkeyHookOnHookThread(false));
+            // Force re-register hotkey so changing LsfgCustomHotkey takes effect immediately
+            PostToHook(() => UpdateHotkeyHookOnHookThread(true));
 
             if (!_s.LsfgEnabled)
             {
@@ -1165,7 +1205,15 @@ namespace DeskLite
 
         private void OnWatchdogTick(object state)
         {
-            if (_disposed || !IsScalingActive || _engineMode != LsfgEngineMode.NativeDll) return;
+            if (_disposed) return;
+
+            // Every ~15s verify fallback WH_KEYBOARD_LL hook is still alive (kernel RegisterHotKey never drops)
+            if ((++_watchdogTickCount % 10) == 0 && _s.LsfgEnabled && !_regHotkeyOk)
+            {
+                PostToHook(() => UpdateHotkeyHookOnHookThread(false));
+            }
+
+            if (!IsScalingActive || _engineMode != LsfgEngineMode.NativeDll) return;
             try
             {
                 IntPtr target = _activeTargetHwnd;
@@ -1427,13 +1475,12 @@ namespace DeskLite
                 Application.ExitThread();
             });
             try { if (_staThread != null && _staThread.IsAlive) _staThread.Join(1200); } catch { }
+            // NEVER call FreeLibrary on Lossless.dll!
+            // Lossless.dll keeps background worker/DXGI threads that crash with 0xC0000005 (Lossless.dll_unloaded)
+            // if the DLL image is unmapped before process termination.
             lock (_lock)
             {
-                if (_dllHandle != IntPtr.Zero)
-                {
-                    try { FreeLibrary(_dllHandle); } catch { }
-                    _dllHandle = IntPtr.Zero;
-                }
+                _dllHandle = IntPtr.Zero;
             }
         }
     }

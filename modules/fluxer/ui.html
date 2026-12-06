@@ -162,7 +162,6 @@
   $('btnFlxResetUrl').onclick = () => send('resetUrl');
   $('cmbFlxZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
   $('swFlxTheme').onchange = e => send('set', { key: 'themeSync', value: e.target.checked });
-  $('cmbFlxZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
   $('swFlxKeepAlive').onchange = e => send('set', { key: 'keepAliveInTray', value: e.target.checked });
   $('swFlxTopMost').onchange = e => send('set', { key: 'alwaysOnTop', value: e.target.checked });
   $('swFlxAutoStart').onchange = e => send('set', { key: 'autoStartBg', value: e.target.checked });
@@ -205,11 +204,10 @@
       if (document.activeElement !== $('txtFlxUrl')) $('txtFlxUrl').value = d.serverUrl || 'https://web.fluxer.app';
       $('cmbFlxZoom').value = String(d.zoomPct || 85);
       $('swFlxTheme').checked = d.themeSync !== false;
-      $('cmbFlxZoom').value = String(d.zoomPct || 85);
       $('swFlxKeepAlive').checked = d.keepAliveInTray !== false;
       $('swFlxTopMost').checked = !!d.alwaysOnTop;
       $('swFlxAutoStart').checked = !!d.autoStartBg;
-      $('cmbFlxProxy').value = String(d.proxyMode || 0);
+      $('cmbFlxProxy').value = String(d.proxyMode !== undefined ? d.proxyMode : 1);
       $('rowFlxCustomProxy').style.display = (d.proxyMode === 2) ? 'flex' : 'none';
       if (document.activeElement !== $('txtFlxProxy')) $('txtFlxProxy').value = d.customProxy || '';
       mountTitlebar();

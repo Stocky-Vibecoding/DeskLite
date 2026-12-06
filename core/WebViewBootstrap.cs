@@ -54,10 +54,6 @@ namespace DeskLite
                     resName = "Microsoft.Web.WebView2.Core.dll";
                 else if (string.Equals(simpleName, "Microsoft.Web.WebView2.WinForms", StringComparison.OrdinalIgnoreCase))
                     resName = "Microsoft.Web.WebView2.WinForms.dll";
-                else if (string.Equals(simpleName, "LibreHardwareMonitorLib", StringComparison.OrdinalIgnoreCase))
-                    resName = "LibreHardwareMonitorLib.dll";
-                else if (string.Equals(simpleName, "HidSharp", StringComparison.OrdinalIgnoreCase))
-                    resName = "HidSharp.dll";
 
                 if (resName == null) return null;
 

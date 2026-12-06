@@ -26,7 +26,6 @@ jobs:
           $wvDir = "$core\assets\webview2"
           New-Item -ItemType Directory -Force -Path "$PWD\dist\releases" | Out-Null
 
-          $lhmDir = "$core\assets\lhm"
           $csFiles = Get-ChildItem $core -Filter "*.cs" -Recurse | ForEach-Object { $_.FullName }
           $coreArgs = @(
             "/nologo", "/target:winexe", "/platform:x64", "/optimize+",
@@ -37,12 +36,9 @@ jobs:
             "/r:System.Windows.Forms.dll", "/r:System.IO.Compression.dll", "/r:System.IO.Compression.FileSystem.dll",
             "/r:System.Web.Extensions.dll", "/r:System.Management.dll",
             "/r:$wvDir\Microsoft.Web.WebView2.Core.dll", "/r:$wvDir\Microsoft.Web.WebView2.WinForms.dll",
-            "/r:$lhmDir\LibreHardwareMonitorLib.dll", "/r:$lhmDir\HidSharp.dll",
             "/res:$wvDir\Microsoft.Web.WebView2.Core.dll,Microsoft.Web.WebView2.Core.dll",
             "/res:$wvDir\Microsoft.Web.WebView2.WinForms.dll,Microsoft.Web.WebView2.WinForms.dll",
             "/res:$wvDir\WebView2Loader.dll,WebView2Loader.dll",
-            "/res:$lhmDir\LibreHardwareMonitorLib.dll,LibreHardwareMonitorLib.dll",
-            "/res:$lhmDir\HidSharp.dll,HidSharp.dll",
             "/res:$core\webui.html,webui.html"
           ) + $csFiles
           & $csc @coreArgs

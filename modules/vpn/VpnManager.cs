@@ -1191,6 +1191,7 @@ namespace DeskLite
 
         private void MonitorLoop()
         {
+            int pollDiv = 0;
             while (!_stop)
             {
                 try
@@ -1213,10 +1214,14 @@ namespace DeskLite
                                     ConnectInternal();
                             }
                         }
-                        else
+                        else if ((pollDiv++ % 4) == 0 || string.IsNullOrEmpty(_activeServerTag))
                         {
                             PollClashApiOnce();
                         }
+                    }
+                    else
+                    {
+                        pollDiv = 0;
                     }
                 }
                 catch { }

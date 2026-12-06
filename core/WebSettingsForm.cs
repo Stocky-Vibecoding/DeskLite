@@ -200,7 +200,9 @@ namespace DeskLite
             {
                 WebViewBootstrap.EnsureNativeLoader();
                 var envOpts = new CoreWebView2EnvironmentOptions(
-                    "--disable-gpu --disable-background-networking --disable-component-update " +
+                    "--disable-gpu --js-flags=--max-old-space-size=96 --renderer-process-limit=1 " +
+                    "--disable-gpu-shader-disk-cache --disable-domain-reliability " +
+                    "--disable-background-networking --disable-component-update " +
                     "--disable-sync --disable-extensions --disable-default-apps --no-first-run");
                 var env = await CoreWebView2Environment.CreateAsync(null, WebViewBootstrap.WebViewUserDataDir, envOpts);
                 if (IsDisposed || _web == null) return;

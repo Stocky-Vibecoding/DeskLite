@@ -479,6 +479,45 @@ namespace DeskLite
 
         public const uint FR_PRIVATE = 0x10;
 
+        public const int DWMWA_CAPTION_COLOR = 35;
+        public const int DWMWA_TEXT_COLOR = 36;
+
+        public const uint MF_STRING = 0x0000;
+        public const uint MF_SEPARATOR = 0x0800;
+        public const uint MF_UNCHECKED = 0x0000;
+        public const uint MF_CHECKED = 0x0008;
+
+        [DllImport("user32.dll")]
+        public static extern IntPtr GetSystemMenu(IntPtr hWnd, bool bRevert);
+
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)]
+        public static extern bool AppendMenu(IntPtr hMenu, uint uFlags, UIntPtr uIDNewItem, string lpNewItem);
+
+        [DllImport("user32.dll")]
+        public static extern uint CheckMenuItem(IntPtr hMenu, uint uIDCheckItem, uint uCheck);
+
+        [DllImport("user32.dll", SetLastError = true)]
+        public static extern bool DestroyIcon(IntPtr hIcon);
+
+        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+        public static extern IntPtr OpenFileMapping(uint dwDesiredAccess, bool bInheritHandle, string lpName);
+
+        [DllImport("kernel32.dll", SetLastError = true)]
+        public static extern bool CloseHandle(IntPtr hObject);
+
+        public static void ApplyNativeAppTitleBar(IntPtr hwnd, System.Drawing.Color captionColor)
+        {
+            try
+            {
+                ApplyDarkTitleBar(hwnd);
+                int colorRef = captionColor.R | (captionColor.G << 8) | (captionColor.B << 16);
+                DwmSetWindowAttribute(hwnd, DWMWA_CAPTION_COLOR, ref colorRef, sizeof(int));
+                int textRef = 0x00E6E9EF; // soft off-white
+                DwmSetWindowAttribute(hwnd, DWMWA_TEXT_COLOR, ref textRef, sizeof(int));
+            }
+            catch { }
+        }
+
         public static void ApplyDarkTitleBar(IntPtr hwnd)
         {
             try

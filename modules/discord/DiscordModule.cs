@@ -29,6 +29,90 @@ namespace DeskLite.Modules.Discord
         public void Dispose() { if (Handle != IntPtr.Zero) DestroyHandle(); }
     }
 
+    internal sealed class NativeAppPopoutForm : Form
+    {
+        // WM_SYSCOMMAND masks low 4 bits (& 0xFFF0), so custom IDs MUST be multiples of 0x10!
+        private const int SYSMENU_DOCK = 0x1010;
+        private const int SYSMENU_TOPMOST = 0x1020;
+        private const int SYSMENU_RELOAD = 0x1030;
+
+        private Color _captionColor;
+        public event Action DockRequested;
+        public event Action ToggleTopMostRequested;
+        public event Action ReloadRequested;
+
+        public NativeAppPopoutForm(Color captionColor)
+        {
+            _captionColor = captionColor;
+            KeyPreview = true;
+        }
+
+        public void UpdateCaptionColor(Color captionColor)
+        {
+            _captionColor = captionColor;
+            BackColor = captionColor;
+            if (IsHandleCreated)
+                NativeMethods.ApplyNativeAppTitleBar(Handle, _captionColor);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            NativeMethods.ApplyNativeAppTitleBar(Handle, _captionColor);
+            try
+            {
+                IntPtr hMenu = NativeMethods.GetSystemMenu(Handle, false);
+                if (hMenu != IntPtr.Zero)
+                {
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_SEPARATOR, UIntPtr.Zero, null);
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING, (UIntPtr)SYSMENU_DOCK, "Вернуть в DeskLite");
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING | (TopMost ? NativeMethods.MF_CHECKED : NativeMethods.MF_UNCHECKED), (UIntPtr)SYSMENU_TOPMOST, "Поверх всех окон");
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING, (UIntPtr)SYSMENU_RELOAD, "Обновить (F5)");
+                }
+            }
+            catch { }
+        }
+
+        public void SyncTopMostMenu(bool topMost)
+        {
+            TopMost = topMost;
+            try
+            {
+                if (IsHandleCreated)
+                {
+                    IntPtr hMenu = NativeMethods.GetSystemMenu(Handle, false);
+                    if (hMenu != IntPtr.Zero)
+                        NativeMethods.CheckMenuItem(hMenu, SYSMENU_TOPMOST, topMost ? NativeMethods.MF_CHECKED : NativeMethods.MF_UNCHECKED);
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.F5)
+            {
+                e.Handled = true;
+                var cb = ReloadRequested;
+                if (cb != null) cb();
+                return;
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == NativeMethods.WM_SYSCOMMAND)
+            {
+                int cmd = m.WParam.ToInt32() & 0xFFF0;
+                if (cmd == SYSMENU_DOCK) { var cb = DockRequested; if (cb != null) cb(); return; }
+                if (cmd == SYSMENU_TOPMOST) { var cb = ToggleTopMostRequested; if (cb != null) cb(); return; }
+                if (cmd == SYSMENU_RELOAD) { var cb = ReloadRequested; if (cb != null) cb(); return; }
+            }
+            base.WndProc(ref m);
+        }
+    }
+
     public class DiscordModule : IDeskLiteModule
     {
         private const int HK_POPOUT = 3201;
@@ -41,11 +125,12 @@ namespace DeskLite.Modules.Discord
         private AppSettings _s;
         private HotkeySink _hkWin;
         private WebView2 _wv;
-        private Form _popForm;
+        private NativeAppPopoutForm _popForm;
         private Panel _popBody;
-        private Button _btnPopPin;
+        private Icon _appIcon;
         private LocalDpiBypassProxy _dpiProxy;
         private System.Threading.Timer _suspendTimer;
+        private bool _usingVpnTun;
 
         private bool _initialized;
         private bool _initializing;
@@ -62,7 +147,7 @@ namespace DeskLite.Modules.Discord
         private bool _alwaysOnTop = false;
         private bool _autoStartBg = false;
         private int _zoomPct = 85;
-        private int _proxyMode = 0; // 0=Built-in DPI Bypass (no VPN!), 1=Auto DeskLite VPN (10808 -> DPI Bypass), 2=Custom, 3=Direct
+        private int _proxyMode = 1; // 0=DPI Bypass (auto-TUN if VPN on), 1=Auto DeskLite VPN TUN -> DPI Bypass, 2=Custom, 3=Direct
         private string _customProxy = "";
         private int _winX = -1, _winY = -1, _winW = 1200, _winH = 780;
 
@@ -163,18 +248,22 @@ namespace DeskLite.Modules.Discord
 
         private string ResolveProxyArg()
         {
-            if (_proxyMode == 0)
+            _usingVpnTun = false;
+            bool vpnUp = IsLocalProxyPortOpen(10808);
+
+            // CRITICAL for Discord Voice (WebRTC UDP):
+            // When DeskLite VPN (sing-box TUN) is active, msedgewebview2.exe traffic (TCP + UDP voice)
+            // routes directly through desklite-tun with the SAME VPN exit IP -> ZERO "No Route / Нет маршрута"!
+            // Routing TCP via DeskLite.exe's local HTTP proxy while VPN is on would bypass VPN (DeskLite.exe is direct)
+            // and cause TCP/UDP IP mismatch on Discord Voice servers.
+            if ((_proxyMode == 0 || _proxyMode == 1) && vpnUp)
             {
-                return StartDpiBypass();
+                _usingVpnTun = true;
+                _proxyActuallyUsed = true;
+                return ""; // Direct into sing-box TUN (TCP + WebRTC UDP)
             }
-            if (_proxyMode == 1)
+            if (_proxyMode == 0 || _proxyMode == 1)
             {
-                if (IsLocalProxyPortOpen(10808))
-                {
-                    _proxyActuallyUsed = true;
-                    return "http://127.0.0.1:10808";
-                }
-                // Automatic fallback to built-in DPI bypass when DeskLite VPN is off!
                 return StartDpiBypass();
             }
             if (_proxyMode == 2 && !string.IsNullOrWhiteSpace(_customProxy))
@@ -184,6 +273,56 @@ namespace DeskLite.Modules.Discord
             }
             _proxyActuallyUsed = false;
             return "";
+        }
+
+        private static Icon BuildDiscordAppIcon()
+        {
+            try
+            {
+                using (var bmp = new Bitmap(32, 32))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var bg = new SolidBrush(Color.FromArgb(88, 101, 242)))
+                        g.FillEllipse(bg, 1, 1, 30, 30);
+                    using (var pen = new Pen(Color.White, 2.2f))
+                    {
+                        g.DrawArc(pen, 7, 8, 18, 15, 200, 140);
+                        g.DrawLine(pen, 8, 16, 10, 22);
+                        g.DrawLine(pen, 24, 16, 22, 22);
+                        g.DrawArc(pen, 9, 17, 14, 7, 15, 150);
+                    }
+                    using (var eye = new SolidBrush(Color.White))
+                    {
+                        g.FillEllipse(eye, 11.5f, 14.5f, 3.2f, 3.2f);
+                        g.FillEllipse(eye, 17.3f, 14.5f, 3.2f, 3.2f);
+                    }
+                    IntPtr hIcon = bmp.GetHicon();
+                    try
+                    {
+                        using (var tmp = Icon.FromHandle(hIcon))
+                            return (Icon)tmp.Clone();
+                    }
+                    finally { NativeMethods.DestroyIcon(hIcon); }
+                }
+            }
+            catch { return AssetManager.AppIcon; }
+        }
+
+        private Color GetCaptionColor()
+        {
+            if (!_themeSync) return Color.FromArgb(30, 31, 34);
+            int theme = _s.AppSurfaceTheme; // 0=Graphite, 1=OLED, 2=Slate
+            if (theme == 1) return Color.FromArgb(5, 6, 8);
+            if (theme == 2) return Color.FromArgb(13, 19, 28);
+            return Color.FromArgb(11, 13, 17);
+        }
+
+        private string GetOnlineStatusText()
+        {
+            if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN)";
+            if (_proxyActuallyUsed) return "Онлайн (DPI Bypass / прокси)";
+            return "Онлайн";
         }
 
         private async void EnsureWebViewStartedAsync()
@@ -199,15 +338,20 @@ namespace DeskLite.Modules.Discord
                 string dataDir = Path.Combine(_host.DataDir, "webview_discord");
                 Directory.CreateDirectory(dataDir);
 
-                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + strict RAM budget for Chromium WebView2
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + WebRTC default route + strict RAM budget
                 var argSb = new StringBuilder(
                     "--autoplay-policy=no-user-gesture-required " +
+                    "--force-webrtc-ip-handling-policy=default " +
                     "--disable-quic " +
                     "--js-flags=--max-old-space-size=256 " +
                     "--renderer-process-limit=2 " +
                     "--disable-background-networking " +
                     "--disable-component-update " +
                     "--disable-domain-reliability " +
+                    "--disable-sync " +
+                    "--disable-extensions " +
+                    "--disable-default-apps " +
+                    "--no-first-run " +
                     "--disable-gpu-shader-disk-cache " +
                     "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
                 string proxy = ResolveProxyArg();
@@ -274,7 +418,7 @@ namespace DeskLite.Modules.Discord
                     try
                     {
                         if (_themeSync) InjectCosmeticCss();
-                        _statusText = _proxyActuallyUsed ? "Онлайн (через прокси)" : "Онлайн";
+                        _statusText = GetOnlineStatusText();
                         PushState();
                     }
                     catch { }
@@ -289,7 +433,7 @@ namespace DeskLite.Modules.Discord
 
                 _initialized = true;
                 _initializing = false;
-                _statusText = _proxyActuallyUsed ? "Онлайн (через прокси)" : "Онлайн";
+                _statusText = GetOnlineStatusText();
                 UpdatePlacement();
                 PushState();
                 _host.RequestTrayRefresh();
@@ -499,11 +643,14 @@ namespace DeskLite.Modules.Discord
                     return;
                 }
 
-                _popForm = new Form
+                if (_appIcon == null) _appIcon = BuildDiscordAppIcon();
+                Color capCol = GetCaptionColor();
+
+                _popForm = new NativeAppPopoutForm(capCol)
                 {
-                    Text = "Discord — DeskLite",
-                    Icon = AssetManager.AppIcon,
-                    BackColor = Color.FromArgb(11, 13, 17),
+                    Text = "Discord",
+                    Icon = _appIcon,
+                    BackColor = capCol,
                     ForeColor = Color.White,
                     MinimumSize = new Size(560, 420),
                     Size = new Size(_winW, _winH),
@@ -513,59 +660,19 @@ namespace DeskLite.Modules.Discord
                 if (_popForm.StartPosition == FormStartPosition.Manual)
                     _popForm.Location = new Point(_winX, _winY);
 
-                var topBar = new Panel
-                {
-                    Dock = DockStyle.Top,
-                    Height = 32,
-                    BackColor = Color.FromArgb(16, 19, 25),
-                    Padding = new Padding(8, 3, 8, 3)
-                };
+                _popBody = new Panel { Dock = DockStyle.Fill, BackColor = capCol };
+                _popForm.Controls.Add(_popBody);
 
-                var lbl = new Label
-                {
-                    Text = "Discord  •  " + HotkeyUtil.FormatDisplay(_popHotkey),
-                    AutoSize = true,
-                    ForeColor = Color.FromArgb(180, 190, 205),
-                    Font = new Font("Segoe UI", 8.5f, FontStyle.Bold),
-                    Location = new Point(10, 8)
-                };
-                topBar.Controls.Add(lbl);
-
-                var btnDock = MakeBarBtn("Вернуть в DeskLite", 132);
-                btnDock.Click += (s, e) => DockBackFromPopout();
-
-                _btnPopPin = MakeBarBtn(_alwaysOnTop ? "Поверх окон: ВКЛ" : "Поверх окон", 122);
-                _btnPopPin.Click += (s, e) =>
+                _popForm.DockRequested += () => DockBackFromPopout();
+                _popForm.ToggleTopMostRequested += () =>
                 {
                     _alwaysOnTop = !_alwaysOnTop;
-                    if (_popForm != null && !_popForm.IsDisposed) _popForm.TopMost = _alwaysOnTop;
-                    _btnPopPin.Text = _alwaysOnTop ? "Поверх окон: ВКЛ" : "Поверх окон";
+                    if (_popForm != null && !_popForm.IsDisposed) _popForm.SyncTopMostMenu(_alwaysOnTop);
                     SaveConfig();
                     PushState();
                 };
+                _popForm.ReloadRequested += () => ReloadOrSwitchTransport();
 
-                var btnReload = MakeBarBtn("Обновить", 78);
-                btnReload.Click += (s, e) => { try { if (_wv != null && _wv.CoreWebView2 != null) _wv.CoreWebView2.Reload(); } catch { } };
-
-                var rightFlow = new FlowLayoutPanel
-                {
-                    Dock = DockStyle.Right,
-                    AutoSize = true,
-                    FlowDirection = FlowDirection.RightToLeft,
-                    WrapContents = false,
-                    BackColor = Color.Transparent,
-                    Padding = new Padding(0, 1, 0, 0)
-                };
-                rightFlow.Controls.Add(btnDock);
-                rightFlow.Controls.Add(_btnPopPin);
-                rightFlow.Controls.Add(btnReload);
-                topBar.Controls.Add(rightFlow);
-
-                _popBody = new Panel { Dock = DockStyle.Fill, BackColor = Color.FromArgb(11, 13, 17) };
-                _popForm.Controls.Add(_popBody);
-                _popForm.Controls.Add(topBar);
-
-                _popForm.HandleCreated += (s, e) => NativeMethods.ApplyDarkTitleBar(_popForm.Handle);
                 _popForm.ResizeEnd += (s, e) => SavePopBounds();
                 _popForm.FormClosing += (s, e) =>
                 {
@@ -574,7 +681,6 @@ namespace DeskLite.Modules.Discord
                     ParkWebView();
                     _popForm = null;
                     _popBody = null;
-                    _btnPopPin = null;
                     UpdatePlacement();
                     PushState();
                     _host.RequestTrayRefresh();
@@ -600,23 +706,51 @@ namespace DeskLite.Modules.Discord
             SaveConfig();
         }
 
-        private static Button MakeBarBtn(string text, int width)
+        private void ReloadOrSwitchTransport()
         {
-            var b = new Button
+            _host.RunOnUiThread(() =>
             {
-                Text = text,
-                Width = width,
-                Height = 24,
-                FlatStyle = FlatStyle.Flat,
-                BackColor = Color.FromArgb(28, 33, 44),
-                ForeColor = Color.FromArgb(225, 232, 240),
-                Font = new Font("Segoe UI", 8.2f),
-                Cursor = Cursors.Hand,
-                Margin = new Padding(4, 0, 0, 0)
-            };
-            b.FlatAppearance.BorderColor = Color.FromArgb(52, 60, 76);
-            b.FlatAppearance.BorderSize = 1;
-            return b;
+                if (!_initialized)
+                {
+                    EnsureWebViewStartedAsync();
+                    return;
+                }
+                bool vpnUp = IsLocalProxyPortOpen(10808);
+                bool needSwitch = (_proxyMode == 0 || _proxyMode == 1) && (vpnUp != _usingVpnTun);
+                if (needSwitch)
+                {
+                    RestartWebViewPreserveWindow(vpnUp
+                        ? "Discord переключён на DeskLite VPN TUN (голос + чат)"
+                        : "Discord переключён на встроенный DPI Bypass");
+                }
+                else
+                {
+                    try { if (_wv != null && _wv.CoreWebView2 != null) _wv.CoreWebView2.Reload(); } catch { }
+                }
+            });
+        }
+
+        private void RestartWebViewPreserveWindow(string toastMsg)
+        {
+            CancelSuspendTimer();
+            _host.RunOnUiThread(() =>
+            {
+                if (_wv != null)
+                {
+                    try
+                    {
+                        if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                        _wv.Dispose();
+                    }
+                    catch { }
+                    _wv = null;
+                }
+                _initialized = false;
+                _initializing = false;
+                EnsureWebViewStartedAsync();
+                if (!string.IsNullOrEmpty(toastMsg))
+                    _host.PushToast(toastMsg);
+            });
         }
 
         private void DockBackFromPopout()
@@ -628,7 +762,7 @@ namespace DeskLite.Modules.Discord
                     SavePopBounds();
                     _poppedOut = false;
                     ParkWebView();
-                    var f = _popForm; _popForm = null; _popBody = null; _btnPopPin = null;
+                    var f = _popForm; _popForm = null; _popBody = null;
                     try { f.Close(); f.Dispose(); } catch { }
                 }
                 else
@@ -651,7 +785,7 @@ namespace DeskLite.Modules.Discord
                     SavePopBounds();
                     _poppedOut = false;
                     ParkWebView();
-                    var f = _popForm; _popForm = null; _popBody = null; _btnPopPin = null;
+                    var f = _popForm; _popForm = null; _popBody = null;
                     try { f.Close(); f.Dispose(); } catch { }
                 }
                 if (_wv != null)
@@ -666,6 +800,9 @@ namespace DeskLite.Modules.Discord
                 }
                 _initialized = false;
                 _initializing = false;
+                _usingVpnTun = false;
+                _proxyActuallyUsed = false;
+                try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
                 _statusText = "Выгружен (0 МБ ОЗУ)";
                 PushState();
                 _host.RequestTrayRefresh();
@@ -744,11 +881,7 @@ namespace DeskLite.Modules.Discord
                     _host.PushToast("Discord выгружен из памяти (0 МБ)");
                     break;
                 case "reload":
-                    _host.RunOnUiThread(() =>
-                    {
-                        if (!_initialized) EnsureWebViewStartedAsync();
-                        else try { _wv.CoreWebView2.Reload(); } catch { }
-                    });
+                    ReloadOrSwitchTransport();
                     break;
                 case "popout":
                     OpenPopoutWindow();
@@ -811,8 +944,7 @@ namespace DeskLite.Modules.Discord
                                 _alwaysOnTop = Convert.ToBoolean(v);
                                 _host.RunOnUiThread(() =>
                                 {
-                                    if (_popForm != null && !_popForm.IsDisposed) _popForm.TopMost = _alwaysOnTop;
-                                    if (_btnPopPin != null) _btnPopPin.Text = _alwaysOnTop ? "Поверх окон: ВКЛ" : "Поверх окон";
+                                    if (_popForm != null && !_popForm.IsDisposed) _popForm.SyncTopMostMenu(_alwaysOnTop);
                                 });
                                 break;
                             case "proxyMode":
@@ -827,11 +959,7 @@ namespace DeskLite.Modules.Discord
                         SaveConfig();
                         PushState();
                         if (needRestartWv)
-                        {
-                            UnloadWebView();
-                            _host.RunOnUiThread(() => EnsureWebViewStartedAsync());
-                            _host.PushToast("Прокси Discord применён, переподключение...");
-                        }
+                            RestartWebViewPreserveWindow("Прокси Discord применён, переподключение...");
                     }
                     break;
             }
@@ -867,7 +995,16 @@ namespace DeskLite.Modules.Discord
             }
             else if (ev == "settingsChanged")
             {
-                _host.RunOnUiThread(() => { if (_themeSync) InjectCosmeticCss(); });
+                _host.RunOnUiThread(() =>
+                {
+                    if (_themeSync) InjectCosmeticCss();
+                    if (_popForm != null && !_popForm.IsDisposed)
+                    {
+                        Color capCol = GetCaptionColor();
+                        if (_popBody != null) _popBody.BackColor = capCol;
+                        _popForm.UpdateCaptionColor(capCol);
+                    }
+                });
             }
             else if (ev.StartsWith("tab:", StringComparison.OrdinalIgnoreCase))
             {
@@ -880,11 +1017,13 @@ namespace DeskLite.Modules.Discord
 
         public void Dispose()
         {
+            CancelSuspendTimer();
             try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
             _host.RunOnUiThread(() =>
             {
                 try { if (_hkWin != null) { NativeMethods.UnregisterHotKey(_hkWin.Handle, HK_POPOUT); _hkWin.Dispose(); _hkWin = null; } } catch { }
                 UnloadWebView();
+                try { if (_appIcon != null && _appIcon != AssetManager.AppIcon) { _appIcon.Dispose(); _appIcon = null; } } catch { }
             });
         }
     }

@@ -13,6 +13,7 @@ namespace DeskLite
     public class ClockWidget : LayeredWidgetForm
     {
         private readonly AppSettings _settings;
+        private int _lastRenderedMinute = -1;
 
         public ClockWidget(AppSettings settings) : base(false)
         {
@@ -20,6 +21,18 @@ namespace DeskLite
             Location = new Point(settings.ClockX, settings.ClockY);
             PositionCommitted += pt => { _settings.ClockX = pt.X; _settings.ClockY = pt.Y; _settings.Save(); };
             ScaleDeltaRequested += d => { _settings.ClockScale = AppSettings.Clamp(_settings.ClockScale + d, 0.5f, 2.4f); _settings.Save(); RenderNow(); };
+        }
+
+        public void RenderTick()
+        {
+            DateTime now = DateTime.Now;
+            bool needPerSecond = _settings.ShowSeconds ||
+                                 _settings.ClockTheme == ClockTheme.OrbitRing ||
+                                 _settings.ClockTheme == ClockTheme.ChronoBar;
+            if (!needPerSecond && now.Minute == _lastRenderedMinute)
+                return;
+            _lastRenderedMinute = now.Minute;
+            RenderNow();
         }
 
         protected override Bitmap RenderBitmap()

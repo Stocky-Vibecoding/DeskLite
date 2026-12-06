@@ -146,7 +146,6 @@
 
   $('cmbDscZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
   $('swDscTheme').onchange = e => send('set', { key: 'themeSync', value: e.target.checked });
-  $('cmbDscZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
   $('swDscKeepAlive').onchange = e => send('set', { key: 'keepAliveInTray', value: e.target.checked });
   $('swDscTopMost').onchange = e => send('set', { key: 'alwaysOnTop', value: e.target.checked });
   $('swDscAutoStart').onchange = e => send('set', { key: 'autoStartBg', value: e.target.checked });
@@ -188,7 +187,6 @@
       if (!M.isRecording($('hkDscPopout'))) $('hkDscPopout').textContent = d.popHotkey || 'Ctrl+Alt+D';
       $('cmbDscZoom').value = String(d.zoomPct || 85);
       $('swDscTheme').checked = d.themeSync !== false;
-      $('cmbDscZoom').value = String(d.zoomPct || 85);
       $('swDscKeepAlive').checked = d.keepAliveInTray !== false;
       $('swDscTopMost').checked = !!d.alwaysOnTop;
       $('swDscAutoStart').checked = !!d.autoStartBg;

@@ -175,16 +175,19 @@ namespace DeskLite
                     if (string.IsNullOrEmpty(iface))
                     {
                         _autoconfigDisabled = false;
-                        _statusText = "Wi-Fi адаптер не найден";
-                        Notify();
+                        SetStatusIfChanged("Wi-Fi адаптер не найден");
                         SleepInterruptible(5000);
                         continue;
                     }
                     _lastIface = iface;
 
-                    bool connected;
-                    string ssid;
-                    GetWlanState(iface, out connected, out ssid);
+                    bool connected = IsWifiNicUp(iface);
+                    string ssid = _lastSsid;
+                    // Avoid spawning netsh.exe every tick when Wi-Fi NIC is already up and SSID is known!
+                    if (!connected || string.IsNullOrEmpty(ssid))
+                    {
+                        GetWlanState(iface, out connected, out ssid);
+                    }
 
                     if (!string.IsNullOrEmpty(ssid))
                     {
@@ -203,7 +206,7 @@ namespace DeskLite
                         gwFailStreak = 0;
                         netFailStreak = 0;
 
-                        if (!IsAutoconfigEnabled())
+                        if (_autoconfigDisabled || !IsAutoconfigEnabled())
                         {
                             SetAutoconfig(iface, true);
                             _autoconfigDisabled = false;
@@ -217,8 +220,7 @@ namespace DeskLite
                             RunProcessHidden("netsh.exe", "wlan connect name=\"" + profile + "\" interface=\"" + iface + "\"", 3000);
                         }
 
-                        _statusText = "Восстановление Wi-Fi (" + profile + ")...";
-                        Notify();
+                        SetStatusIfChanged("Восстановление Wi-Fi (" + profile + ")...");
                         SleepInterruptible(2000);
                         continue;
                     }
@@ -233,13 +235,12 @@ namespace DeskLite
                         gwFailStreak++;
                         healthyStreak = 0;
                         netFailStreak = 0;
-                        if (gwFailStreak >= 2 && !IsAutoconfigEnabled())
+                        if (gwFailStreak >= 2 && (_autoconfigDisabled || !IsAutoconfigEnabled()))
                         {
                             SetAutoconfig(iface, true);
                             _autoconfigDisabled = false;
                         }
-                        _statusText = "Потеря шлюза " + gw + " (" + gwFailStreak + "/2)...";
-                        Notify();
+                        SetStatusIfChanged("Потеря шлюза " + gw + " (" + gwFailStreak + "/2)...");
                         SleepInterruptible(1200);
                         continue;
                     }
@@ -254,35 +255,58 @@ namespace DeskLite
 
                         if (healthyStreak >= 1)
                         {
-                            if (IsAutoconfigEnabled())
+                            // Only verify/disable via netsh when not yet disabled, or once every ~60s (10 ticks)
+                            if (!_autoconfigDisabled || (healthyStreak % 10) == 0)
                             {
-                                SetAutoconfig(iface, false);
+                                if (IsAutoconfigEnabled())
+                                    SetAutoconfig(iface, false);
+                                _autoconfigDisabled = !IsAutoconfigEnabled();
                             }
-                            _autoconfigDisabled = !IsAutoconfigEnabled();
                             string labelSsid = !string.IsNullOrEmpty(_lastSsid) ? _lastSsid : iface;
-                            _statusText = _autoconfigDisabled
+                            string nextStatus = _autoconfigDisabled
                                 ? ("Активен • " + labelSsid + " (фоновый скан отключён)")
                                 : ("Подключён • " + labelSsid);
+                            SetStatusIfChanged(nextStatus);
                         }
-                        Notify();
                     }
                     else
                     {
                         netFailStreak++;
                         healthyStreak = 0;
-                        if (netFailStreak >= 2 && !IsAutoconfigEnabled())
+                        if (netFailStreak >= 2 && (_autoconfigDisabled || !IsAutoconfigEnabled()))
                         {
                             SetAutoconfig(iface, true);
                             _autoconfigDisabled = false;
                         }
-                        _statusText = "Нет внешнего интернета (" + netFailStreak + "/2)";
-                        Notify();
+                        SetStatusIfChanged("Нет внешнего интернета (" + netFailStreak + "/2)");
                     }
                 }
                 catch { }
 
-                SleepInterruptible(2500);
+                SleepInterruptible(_autoconfigDisabled && healthyStreak >= 2 ? 6000 : 2500);
             }
+        }
+
+        private void SetStatusIfChanged(string nextStatus)
+        {
+            if (string.Equals(_statusText, nextStatus, StringComparison.Ordinal)) return;
+            _statusText = nextStatus;
+            Notify();
+        }
+
+        private static bool IsWifiNicUp(string ifaceName)
+        {
+            try
+            {
+                foreach (var n in NetworkInterface.GetAllNetworkInterfaces())
+                {
+                    if (n.NetworkInterfaceType == NetworkInterfaceType.Wireless80211 &&
+                        string.Equals(n.Name, ifaceName, StringComparison.OrdinalIgnoreCase))
+                        return n.OperationalStatus == OperationalStatus.Up;
+                }
+            }
+            catch { }
+            return false;
         }
 
         private void SleepInterruptible(int totalMs)

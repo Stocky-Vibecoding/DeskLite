@@ -409,9 +409,19 @@ namespace DeskLite.Modules.Style
             return r.Left <= pb.Left + 2 && r.Top <= pb.Top + 2 && r.Right >= pb.Right - 2 && r.Bottom >= pb.Bottom - 2;
         }
 
+        private bool AnyWidgetVisible()
+        {
+            return (_clock != null && _clock.Visible) ||
+                   (_bin != null && _bin.Visible) ||
+                   (_monitorBar != null && _monitorBar.Visible) ||
+                   (_netWidget != null && _netWidget.Visible) ||
+                   (_mediaWidget != null && _mediaWidget.Visible) ||
+                   (_notesWidget != null && _notesWidget.Visible);
+        }
+
         public void OnTelemetryTick(TelemetrySnapshot stats)
         {
-            if (_clock == null) return;
+            if (_clock == null || !AnyWidgetVisible()) return;
             bool shouldPause = _s.PauseOnFullscreen && !_s.WidgetsUnlocked && DetectPrimaryFullscreenApp();
             if (shouldPause != _isFullscreenPaused)
             {
@@ -432,7 +442,7 @@ namespace DeskLite.Modules.Style
                 return;
             }
             if (_monitorBar.Visible) _monitorBar.RenderNow();
-            if (_clock.Visible) _clock.RenderNow();
+            if (_clock.Visible) _clock.RenderTick();
             if (_bin.Visible) _bin.RefreshData(true);
             if (_netWidget.Visible) _netWidget.SampleAndRender();
             if (_mediaWidget.Visible) _mediaWidget.PollMediaAsync();
@@ -446,19 +456,26 @@ namespace DeskLite.Modules.Style
         public void OnFastTick()
         {
             if (_clock == null) return;
+            bool anyWidget = AnyWidgetVisible();
+            bool needTaskbar = (_s.TaskbarMode != TaskbarMode.Off);
+            if (!anyWidget && !needTaskbar) return;
+
             IntPtr fg = NativeMethods.GetForegroundWindow();
             string cls = fg != IntPtr.Zero ? NativeMethods.GetClassNameStr(fg) : "";
             if (IsAltTabOrShellOverlay(cls)) return;
-            TaskbarManager.Apply(_s.TaskbarMode);
-            TaskbarManager.TickExtendMaximizedWindows(_s.ExtendWindowsUnderTaskbar && _s.TaskbarMode != TaskbarMode.Off);
-            if (_isFullscreenPaused) return;
+            if (needTaskbar)
+            {
+                TaskbarManager.Apply(_s.TaskbarMode);
+                TaskbarManager.TickExtendMaximizedWindows(_s.ExtendWindowsUnderTaskbar);
+            }
+            if (_isFullscreenPaused || !anyWidget) return;
             bool desktopFg = (cls == "Progman" || cls == "WorkerW");
-            _clock.EnsureDesktopLayer(desktopFg);
-            _bin.EnsureDesktopLayer(desktopFg);
-            _monitorBar.EnsureDesktopLayer(desktopFg);
-            _netWidget.EnsureDesktopLayer(desktopFg);
-            _mediaWidget.EnsureDesktopLayer(desktopFg);
-            _notesWidget.EnsureDesktopLayer(desktopFg);
+            if (_clock.Visible) _clock.EnsureDesktopLayer(desktopFg);
+            if (_bin.Visible) _bin.EnsureDesktopLayer(desktopFg);
+            if (_monitorBar.Visible) _monitorBar.EnsureDesktopLayer(desktopFg);
+            if (_netWidget.Visible) _netWidget.EnsureDesktopLayer(desktopFg);
+            if (_mediaWidget.Visible) _mediaWidget.EnsureDesktopLayer(desktopFg);
+            if (_notesWidget.Visible) _notesWidget.EnsureDesktopLayer(desktopFg);
         }
 
         public void OnSystemEvent(string ev)

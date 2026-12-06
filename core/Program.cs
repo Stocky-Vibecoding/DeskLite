@@ -85,7 +85,7 @@ namespace DeskLite
             _tickTimer = new System.Windows.Forms.Timer { Interval = 1000 };
             _tickTimer.Tick += OnSecondTick;
 
-            _fastTimer = new System.Windows.Forms.Timer { Interval = 200 };
+            _fastTimer = new System.Windows.Forms.Timer { Interval = 250 };
             _fastTimer.Tick += OnFastTick;
 
             SystemEvents.DisplaySettingsChanged += OnDisplayChanged;
@@ -126,6 +126,19 @@ namespace DeskLite
                 if (!handled && _openSettingsOnStart)
                     OpenSettings(_initialTab);
             }));
+
+            // Trim idle working set once initial module boot finishes
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                Thread.Sleep(6000);
+                if (_exiting) return;
+                try
+                {
+                    GC.Collect(2, GCCollectionMode.Optimized, false);
+                    NativeMethods.SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, new IntPtr(-1), new IntPtr(-1));
+                }
+                catch { }
+            });
         }
 
         private void OnSettingsChanged()
@@ -163,10 +176,16 @@ namespace DeskLite
         private void OnSecondTick(object sender, EventArgs e)
         {
             bool uiOpen = _webSettingsForm != null && !_webSettingsForm.IsDisposed && _webSettingsForm.Visible;
-            bool needStats = uiOpen || _modules.FindModule("aio-screen") != null || _modules.FindModule("style") != null;
+            bool needStats = uiOpen || _modules.FindModule("aio-screen") != null || _sWidgetActive();
             if (needStats)
                 _stats.Update();
             _modules.DispatchTelemetryTick();
+        }
+
+        private bool _sWidgetActive()
+        {
+            return _settings != null && _settings.ShowMonitorWidget &&
+                   Screen.AllScreens.Length >= 2 && _modules.FindModule("style") != null;
         }
 
         private void OnFastTick(object sender, EventArgs e)
@@ -442,7 +461,13 @@ namespace DeskLite
                 using (var bg = new SolidBrush(Color.FromArgb(245, 16, 20, 30))) g.FillEllipse(bg, 2, 2, 28, 28);
                 using (var pen = new Pen(accent, 3.0f)) g.DrawEllipse(pen, 4, 4, 24, 24);
                 using (var b = new SolidBrush(Color.White)) g.FillEllipse(b, 12, 12, 8, 8);
-                return Icon.FromHandle(bmp.GetHicon());
+                IntPtr hIcon = bmp.GetHicon();
+                try
+                {
+                    using (var tmp = Icon.FromHandle(hIcon))
+                        return (Icon)tmp.Clone();
+                }
+                finally { NativeMethods.DestroyIcon(hIcon); }
             }
         }
     }

@@ -26,7 +26,7 @@ namespace DeskLite
 
     public class ModuleManager : IModuleHost, IDisposable
     {
-        public const string CORE_VERSION = "2.1.0";
+        public const string CORE_VERSION = "2.2.0";
         public const string DEFAULT_PUBLIC_REGISTRY = "https://raw.githubusercontent.com/Stocky-Vibecoding/DeskLite/main/registry.json";
 
         private readonly object _lock = new object();
