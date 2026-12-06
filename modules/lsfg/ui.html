@@ -1,203 +1,509 @@
 <div class="page-head">
   <div>
-    <div class="page-title">Генерация кадров (LSFG)</div>
-    <div class="page-sub">Интеграция Lossless Scaling (Steam AppID 993090) с профилями и защитой от 0 FPS</div>
+    <div class="page-title">Генерация кадров</div>
+    <div class="page-sub" id="fgPageSub">Единый центр генерации кадров: LSFG (Steam), бесплатный FlyHigh Neural FG и FrameGen Pro</div>
+  </div>
+  <div class="seg" id="segUnifiedEngine">
+    <button class="seg-btn" data-eng="lsfg" id="btnEngLsfg">LSFG</button>
+    <button class="seg-btn" data-eng="flyhigh" id="btnEngFlyHigh">FlyHigh Free</button>
+    <button class="seg-btn" data-eng="pro" id="btnEngPro" style="display:none">FrameGen Pro</button>
   </div>
 </div>
 
-<div class="hero" id="heroLsfg">
-  <div class="hero-left">
-    <div class="hero-ico"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
-    <div>
-      <div class="hero-title" id="lsfgTitle">Генерация кадров (LSFG)</div>
-      <div class="hero-desc" id="lsfgDesc">Проверка лицензии Steam...</div>
+<!-- Auto-fallback notice when Steam LSFG license (AppID 993090) is missing -->
+<div class="card" id="fgFallbackBanner" style="display:none;border-color:rgba(245,158,11,0.45);background:rgba(245,158,11,0.08)">
+  <div class="card-pad" style="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap">
+    <div style="flex:1;min-width:220px">
+      <div style="font-size:13px;font-weight:650;color:#fbbf24">Лицензия Lossless Scaling в Steam (AppID 993090) не найдена</div>
+      <div style="font-size:12px;color:var(--text-2);margin-top:2px">Автоматически включён бесплатный нейросетевой движок <b>FlyHigh Neural FG v0.8.2</b> (Vulkan / DX12, 0 ₽).</div>
     </div>
-  </div>
-  <div class="hero-right">
-    <span class="hero-pill" id="lsfgPill">READY</span>
-    <button class="btn btn-primary btn-lg" id="btnLsfgAction">Запустить (3 с)</button>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-head">
-    <div class="card-title"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Основные параметры</div>
-    <div style="display:flex;align-items:center;gap:8px">
-      <span class="mono-note" id="lblLsfgVer">—</span>
-      <label class="switch" title="Включить LSFG"><input type="checkbox" id="swLsfgEnabled"><span class="switch-track"></span></label>
-    </div>
-  </div>
-  <div class="card-body">
-    <div class="row">
-      <div class="row-info"><div class="row-label">Движок генерации кадров</div></div>
-      <div class="row-ctrl">
-        <div class="seg" id="segLsfgFg">
-          <button class="seg-btn" data-val="0">Выкл</button>
-          <button class="seg-btn" data-val="1">LSFG 3.1</button>
-          <button class="seg-btn" data-val="2">LSFG 2.3</button>
-        </div>
-      </div>
-    </div>
-    <div class="row">
-      <div class="row-info"><div class="row-label">Режим LSFG 3</div></div>
-      <div class="row-ctrl">
-        <div class="seg" id="segLsfg3Mode">
-          <button class="seg-btn" data-val="0">Фикс. (×N)</button>
-          <button class="seg-btn" data-val="1">Адаптивный FPS</button>
-        </div>
-      </div>
-    </div>
-    <div class="row" id="rowLsfgMult">
-      <div class="row-info"><div class="row-label">Множитель кадров</div></div>
-      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgMult" min="2" max="4"><span class="slider-val" id="lblLsfgMult">x2</span></div></div>
-    </div>
-    <div class="row" id="rowLsfgTarget" style="display:none">
-      <div class="row-info"><div class="row-label">Целевой FPS</div></div>
-      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgTarget" min="60" max="240" step="5"><span class="slider-val" id="lblLsfgTarget">100 FPS</span></div></div>
-    </div>
-    <div class="row">
-      <div class="row-info"><div class="row-label">Flow Scale (разрешение оптического потока)</div></div>
-      <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgFlow" min="25" max="100" step="5"><span class="slider-val" id="lblLsfgFlow">50%</span></div></div>
-    </div>
-    <div class="row">
-      <div class="row-info"><div class="row-label">Режим Performance</div><div class="row-desc">Снижает нагрузку на видеокарту за счёт упрощения модели</div></div>
-      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgPerf"><span class="switch-track"></span></label></div>
-    </div>
-    <div class="row">
-      <div class="row-info"><div class="row-label">Счётчик FPS поверх игры</div><div class="row-desc">Показывает базовый и итоговый FPS в углу экрана</div></div>
-      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgFps"><span class="switch-track"></span></label></div>
-    </div>
-  </div>
-</div>
-
-<div class="card">
-  <div class="card-head">
-    <div class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Профили игр</div>
     <div style="display:flex;gap:6px">
-      <button class="btn btn-primary" id="btnLsfgNewProfile">+ Профиль</button>
-      <button class="btn" id="btnLsfgResetProfiles">Сброс</button>
-    </div>
-  </div>
-  <div class="card-pad">
-    <div class="chips" id="lsfgFilterChips" style="margin-bottom:10px">
-      <button class="chip active" data-f="all">Все</button>
-      <button class="chip" data-f="fixed">Фикс. LSFG 3</button>
-      <button class="chip" data-f="adaptive">Адаптив</button>
-      <button class="chip" data-f="lsfg2">LSFG 2.3</button>
-    </div>
-    <div class="profile-grid" id="lsfgProfileGrid"></div>
-  </div>
-</div>
-
-<div class="adv-section" id="advLsfgSec">
-  <button class="adv-toggle" id="btnAdvLsfg">
-    <span class="adv-left">
-      <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Дополнительные настройки</span>
-    </span>
-    <span class="adv-chev">▾</span>
-  </button>
-  <div class="adv-body">
-    <div class="card">
-      <div class="card-head"><div class="card-title">Клавиша, захват и синхронизация</div></div>
-      <div class="card-body">
-        <div class="row">
-          <div class="row-info"><div class="row-label">Горячая клавиша активации</div></div>
-          <div class="row-ctrl">
-            <div class="hk-wrap">
-              <button class="hk-rec" id="hkLsfgToggle" data-hk-key="LsfgCustomHotkey">Ctrl+Alt+S</button>
-              <button class="btn hk-clear" data-hk-clear="LsfgCustomHotkey">×</button>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Апскейлинг</div></div>
-          <div class="row-ctrl">
-            <div class="seg" id="segLsfgScaleType">
-              <button class="seg-btn" data-val="0">Выкл</button>
-              <button class="seg-btn" data-val="1">LS1</button>
-              <button class="seg-btn" data-val="2">FSR</button>
-              <button class="seg-btn" data-val="3">NIS</button>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">API захвата</div></div>
-          <div class="row-ctrl">
-            <div class="seg" id="segLsfgCap">
-              <button class="seg-btn" data-val="0">DXGI</button>
-              <button class="seg-btn" data-val="1">WGC</button>
-              <button class="seg-btn" data-val="2">GDI</button>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Режим синхронизации (Sync)</div></div>
-          <div class="row-ctrl">
-            <div class="seg" id="segLsfgSync">
-              <button class="seg-btn" data-val="0">Выкл</button>
-              <button class="seg-btn" data-val="1">Авто</button>
-              <button class="seg-btn" data-val="2">VSync</button>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Queue Target (буфер захвата WGC)</div></div>
-          <div class="row-ctrl">
-            <div class="seg" id="segLsfgQueue">
-              <button class="seg-btn" data-val="0">0</button>
-              <button class="seg-btn" data-val="1">1</button>
-              <button class="seg-btn" data-val="2">2</button>
-            </div>
-          </div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Макс. задержка кадров (Max Frame Latency)</div></div>
-          <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgLat" min="1" max="10"><span class="slider-val" id="lblLsfgLat">3</span></div></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Удерживать курсор в окне (Clip Cursor)</div></div>
-          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgClip"><span class="switch-track"></span></label></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Скрывать системный курсор</div></div>
-          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgHideCur"><span class="switch-track"></span></label></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Поддержка G-Sync / VRR</div></div>
-          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgGsync"><span class="switch-track"></span></label></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Поддержка HDR</div></div>
-          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgHdr"><span class="switch-track"></span></label></div>
-        </div>
-      </div>
-    </div>
-
-    <div class="card">
-      <div class="card-head"><div class="card-title">Видеокарта, монитор и Steam</div></div>
-      <div class="card-body">
-        <div class="row">
-          <div class="row-info"><div class="row-label">Видеокарта для генерации</div></div>
-          <div class="row-ctrl"><select class="select select-w" id="cmbLsfgGpu"></select></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Целевой монитор</div></div>
-          <div class="row-ctrl"><select class="select select-w" id="cmbLsfgDisp"></select></div>
-        </div>
-        <div class="row">
-          <div class="row-info"><div class="row-label">Папка Lossless Scaling (Steam)</div><div class="mono-note" id="lblLsfgPath">...</div></div>
-          <div class="row-ctrl">
-            <button class="btn" id="btnLsfgReinit">Переиниц.</button>
-            <button class="btn" id="btnLsfgPickDir">Папка...</button>
-            <button class="btn" id="btnLsfgOpenDir">Открыть</button>
-          </div>
-        </div>
-      </div>
+      <button class="btn" id="btnBannerSteam" style="font-size:12px">Steam LSFG</button>
+      <button class="btn" id="btnBannerPickLsfg" style="font-size:12px">Указать папку</button>
     </div>
   </div>
 </div>
 
+<!-- ==================== PANEL 1: LSFG (STOCK) ==================== -->
+<div id="panelLsfg">
+  <div class="hero" id="heroLsfg">
+    <div class="hero-left">
+      <div class="hero-ico"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div>
+        <div class="hero-title" id="lsfgTitle">Генерация кадров (LSFG)</div>
+        <div class="hero-desc" id="lsfgDesc">Проверка лицензии Steam...</div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <span class="hero-pill" id="lsfgPill">READY</span>
+      <button class="btn btn-primary btn-lg" id="btnLsfgAction">Запустить (3 с)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Основные параметры LSFG</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <span class="mono-note" id="lblLsfgVer">—</span>
+        <label class="switch" title="Включить LSFG"><input type="checkbox" id="swLsfgEnabled"><span class="switch-track"></span></label>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info"><div class="row-label">Движок генерации кадров</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segLsfgFg">
+            <button class="seg-btn" data-val="0">Выкл</button>
+            <button class="seg-btn" data-val="1">LSFG 3.1</button>
+            <button class="seg-btn" data-val="2">LSFG 2.3</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Режим LSFG 3</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segLsfg3Mode">
+            <button class="seg-btn" data-val="0">Фикс. (×N)</button>
+            <button class="seg-btn" data-val="1">Адаптивный FPS</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="rowLsfgMult">
+        <div class="row-info"><div class="row-label">Множитель кадров</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgMult" min="2" max="4"><span class="slider-val" id="lblLsfgMult">x2</span></div></div>
+      </div>
+      <div class="row" id="rowLsfgTarget" style="display:none">
+        <div class="row-info"><div class="row-label">Целевой FPS</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgTarget" min="60" max="240" step="5"><span class="slider-val" id="lblLsfgTarget">100 FPS</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Flow Scale (разрешение оптического потока)</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgFlow" min="25" max="100" step="5"><span class="slider-val" id="lblLsfgFlow">50%</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Режим Performance</div><div class="row-desc">Снижает нагрузку на видеокарту за счёт упрощения модели</div></div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgPerf"><span class="switch-track"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Счётчик FPS поверх игры</div><div class="row-desc">Показывает базовый и итоговый FPS в углу экрана</div></div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgFps"><span class="switch-track"></span></label></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Профили игр</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-primary" id="btnLsfgNewProfile">+ Профиль</button>
+        <button class="btn" id="btnLsfgResetProfiles">Сброс</button>
+      </div>
+    </div>
+    <div class="card-pad">
+      <div class="chips" id="lsfgFilterChips" style="margin-bottom:10px">
+        <button class="chip active" data-f="all">Все</button>
+        <button class="chip" data-f="fixed">Фикс. LSFG 3</button>
+        <button class="chip" data-f="adaptive">Адаптив</button>
+        <button class="chip" data-f="lsfg2">LSFG 2.3</button>
+      </div>
+      <div class="profile-grid" id="lsfgProfileGrid"></div>
+    </div>
+  </div>
+
+  <div class="adv-section" id="advLsfgSec">
+    <button class="adv-toggle" id="btnAdvLsfg">
+      <span class="adv-left">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Дополнительные настройки LSFG</span>
+      </span>
+      <span class="adv-chev">▾</span>
+    </button>
+    <div class="adv-body">
+      <div class="card">
+        <div class="card-head"><div class="card-title">Клавиша, захват и синхронизация</div></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="row-info"><div class="row-label">Единая горячая клавиша активации</div></div>
+            <div class="row-ctrl">
+              <div class="hk-wrap">
+                <button class="hk-rec" id="hkLsfgToggle" data-hk-key="LsfgCustomHotkey">Ctrl+Alt+S</button>
+                <button class="btn hk-clear" data-hk-clear="LsfgCustomHotkey">×</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Апскейлинг</div></div>
+            <div class="row-ctrl">
+              <div class="seg" id="segLsfgScaleType">
+                <button class="seg-btn" data-val="0">Выкл</button>
+                <button class="seg-btn" data-val="1">LS1</button>
+                <button class="seg-btn" data-val="2">FSR</button>
+                <button class="seg-btn" data-val="3">NIS</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">API захвата</div></div>
+            <div class="row-ctrl">
+              <div class="seg" id="segLsfgCap">
+                <button class="seg-btn" data-val="0">DXGI</button>
+                <button class="seg-btn" data-val="1">WGC</button>
+                <button class="seg-btn" data-val="2">GDI</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Режим синхронизации (Sync)</div></div>
+            <div class="row-ctrl">
+              <div class="seg" id="segLsfgSync">
+                <button class="seg-btn" data-val="0">Выкл</button>
+                <button class="seg-btn" data-val="1">Авто</button>
+                <button class="seg-btn" data-val="2">VSync</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Queue Target (буфер захвата WGC)</div></div>
+            <div class="row-ctrl">
+              <div class="seg" id="segLsfgQueue">
+                <button class="seg-btn" data-val="0">0</button>
+                <button class="seg-btn" data-val="1">1</button>
+                <button class="seg-btn" data-val="2">2</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Макс. задержка кадров (Max Frame Latency)</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngLsfgLat" min="1" max="10"><span class="slider-val" id="lblLsfgLat">3</span></div></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Удерживать курсор в окне (Clip Cursor)</div></div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgClip"><span class="switch-track"></span></label></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Скрывать системный курсор</div></div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgHideCur"><span class="switch-track"></span></label></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Поддержка G-Sync / VRR</div></div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgGsync"><span class="switch-track"></span></label></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Поддержка HDR</div></div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swLsfgHdr"><span class="switch-track"></span></label></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head"><div class="card-title">Видеокарта, монитор и Steam</div></div>
+        <div class="card-body">
+          <div class="row">
+            <div class="row-info"><div class="row-label">Видеокарта для генерации</div></div>
+            <div class="row-ctrl"><select class="select select-w" id="cmbLsfgGpu"></select></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Целевой монитор</div></div>
+            <div class="row-ctrl"><select class="select select-w" id="cmbLsfgDisp"></select></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Папка Lossless Scaling (Steam)</div><div class="mono-note" id="lblLsfgPath">...</div></div>
+            <div class="row-ctrl">
+              <button class="btn" id="btnLsfgReinit">Переиниц.</button>
+              <button class="btn" id="btnLsfgPickDir">Папка...</button>
+              <button class="btn" id="btnLsfgOpenDir">Открыть</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PANEL 2: FLYHIGH NEURAL FG (FREE) ==================== -->
+<div id="panelFlyHigh" style="display:none">
+  <div class="hero" id="heroFlyHigh">
+    <div class="hero-left">
+      <div class="hero-ico" style="color:var(--accent)"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+      <div>
+        <div class="hero-title" id="fhTitle">FlyHigh Neural FG (Бесплатно)</div>
+        <div class="hero-desc" id="fhDesc">Нейросетевая генерация кадров на Vulkan Tensor Cores / DX12</div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <span class="hero-pill" id="fhPill">FLYHIGH</span>
+      <button class="btn btn-primary btn-lg" id="btnFhAction">Запустить (3 с)</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Общий рантайм FlyHigh v0.8.2</div>
+      <div style="display:flex;gap:6px">
+        <button class="btn btn-primary" id="btnFhDownload">Скачать / Обновить</button>
+        <button class="btn" id="btnFhOpenDir">Папка</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label" id="lblFhRuntimeStatus">Проверка рантайма...</div>
+          <div class="mono-note" id="lblFhRuntimePath">%LOCALAPPDATA%\DeskLite\flyhigh</div>
+        </div>
+        <div class="row-ctrl">
+          <span class="pill" id="lblFhGpuBadge">Vulkan tc-f16</span>
+        </div>
+      </div>
+      <div id="fhProgressWrap" style="display:none;padding:4px 14px 12px">
+        <div style="height:6px;background:rgba(255,255,255,0.08);border-radius:99px;overflow:hidden">
+          <div id="fhProgressBar" style="height:100%;width:0%;background:var(--accent);transition:width .2s"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-title">Параметры FlyHigh Neural FG</div></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info"><div class="row-label">Множитель кадров</div><div class="row-desc">×2 — оптимальный баланс плавности и минимальной задержки</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segFhMult">
+            <button class="seg-btn" data-val="2">×2</button>
+            <button class="seg-btn" data-val="3">×3</button>
+            <button class="seg-btn" data-val="4">×4</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Точность нейросети (Fine-Flow K)</div><div class="row-desc">k=1 быстрее, k=2 точнее в быстрых сценах</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segFhK">
+            <button class="seg-btn" data-val="1">Быстро (k=1)</button>
+            <button class="seg-btn" data-val="2">Точнее (k=2)</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Защита решёток и заборов (Repair)</div><div class="row-desc">Устраняет дрожание периодических текстур при повороте камеры</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segFhRepair">
+            <button class="seg-btn" data-val="0">Выкл</button>
+            <button class="seg-btn" data-val="1">Безопасный</button>
+            <button class="seg-btn" data-val="2">Усиленный</button>
+          </div>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Авто-защита статичного HUD (keep_static)</div><div class="row-desc">Не интерполирует неподвижные элементы интерфейса и субтитры</div></div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFhStatic"><span class="switch-track"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Счётчик FPS поверх игры</div></div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFhFps"><span class="switch-track"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Единая горячая клавиша активации</div></div>
+        <div class="row-ctrl">
+          <div class="hk-wrap">
+            <button class="hk-rec" id="hkFhToggle" data-hk-key="LsfgCustomHotkey">Ctrl+Alt+S</button>
+            <button class="btn hk-clear" data-hk-clear="LsfgCustomHotkey">×</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ==================== PANEL 3: FRAMEGEN PRO HYBRID (ONLY WHEN PRO MODULE INSTALLED) ==================== -->
+<div id="panelFrameGenPro" style="display:none">
+  <div class="hero" id="heroFgPro">
+    <div class="hero-left">
+      <div class="hero-ico" style="color:var(--accent)">
+        <svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+      </div>
+      <div>
+        <div class="hero-title" id="fgTitle">FrameGen Pro (Гибрид)</div>
+        <div class="hero-desc" id="fgDesc">NVOFA 5.0 HW + нейросеть FlyHigh (tc-f16) + DX12 NeuralRefine / HUD-маски</div>
+      </div>
+    </div>
+    <div class="hero-right">
+      <span class="hero-pill" id="fgPill">ГОТОВ</span>
+      <button class="btn btn-primary btn-lg" id="btnFgToggle">Запустить (3 с)</button>
+    </div>
+  </div>
+
+  <!-- Live Telemetry -->
+  <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:12px">
+    <div class="tele-card" style="padding:10px 12px">
+      <div class="tele-top"><span class="tele-label">БАЗОВЫЙ FPS</span></div>
+      <div class="tele-val" style="font-size:20px" id="fgStatBase">—</div>
+    </div>
+    <div class="tele-card" style="padding:10px 12px">
+      <div class="tele-top"><span class="tele-label">ИТОГОВЫЙ FPS</span></div>
+      <div class="tele-val" style="font-size:20px;color:var(--accent)" id="fgStatOut">—</div>
+    </div>
+    <div class="tele-card" style="padding:10px 12px">
+      <div class="tele-top"><span class="tele-label">ВРЕМЯ GPU</span></div>
+      <div class="tele-val" style="font-size:20px" id="fgStatGpu">—<small>мс</small></div>
+    </div>
+    <div class="tele-card" style="padding:10px 12px">
+      <div class="tele-top"><span class="tele-label">ДВИЖОК</span></div>
+      <div style="font-size:12px;font-weight:650;color:var(--text-1);margin-top:6px" id="fgStatBackend">Hybrid: NVOFA + FlyHigh</div>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="card-head"><div class="card-title">Основные настройки FrameGen Pro</div></div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info"><div class="row-label">Режим генерации</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segFgMode">
+            <button class="seg-btn" data-val="0">Фикс. (×N)</button>
+            <button class="seg-btn" data-val="1">Адаптивный FPS</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="rowFgMult">
+        <div class="row-info"><div class="row-label">Множитель кадров</div></div>
+        <div class="row-ctrl">
+          <div class="seg" id="segFgMult">
+            <button class="seg-btn" data-val="2">×2</button>
+            <button class="seg-btn" data-val="3">×3</button>
+            <button class="seg-btn" data-val="4">×4</button>
+          </div>
+        </div>
+      </div>
+      <div class="row" id="rowFgTarget" style="display:none">
+        <div class="row-info"><div class="row-label">Целевой FPS</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgTarget" min="60" max="240" step="5"><span class="slider-val" id="lblFgTarget">100 FPS</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Архитектура пайплайна</div><div class="row-desc" id="lblFgProbe">Проверка NVOFA + FlyHigh...</div></div>
+        <div class="row-ctrl">
+          <select class="select" id="cmbFgBackend" style="min-width:240px">
+            <option value="0">Авто (Гибрид FlyHigh + NVOFA 5.0 → DX12)</option>
+            <option value="3">Гибрид: FlyHigh tc-f16 + NVOFA 5.0 + DX12</option>
+            <option value="1">NVOFA 5.0 HW (минимальная задержка)</option>
+            <option value="2">DX12 Compute Flow (iGPU / Dual-GPU)</option>
+          </select>
+          <button class="btn" id="btnFgProbe">Тест</button>
+        </div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Flow Scale</div><div class="row-desc">50% — оптимальный баланс качества и скорости NVOFA</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgFlow" min="25" max="100" step="5"><span class="slider-val" id="lblFgFlow">50%</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info">
+          <div class="row-label">DX12 NeuralRefine доработка кадров</div>
+          <div class="row-desc">Убирает ореолы, гостинг и доводит края после синтеза</div>
+        </div>
+        <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFgNeural"><span class="switch-track"></span></label></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Счётчик FPS поверх игры</div></div>
+        <div class="row-ctrl" style="gap:10px">
+          <select class="select" id="cmbFgCorner" style="min-width:135px">
+            <option value="0">Слева сверху</option>
+            <option value="1">Справа сверху</option>
+            <option value="2">Слева снизу</option>
+            <option value="3">Справа снизу</option>
+          </select>
+          <label class="switch"><input type="checkbox" id="swFgFps"><span class="switch-track"></span></label>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Image Enhancement -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">Улучшение картинки (Async Compute DX12)</div>
+      <div class="chips" id="fgColorPresets">
+        <button class="chip" data-cp="off">Выкл</button>
+        <button class="chip" data-cp="gta">GTA 5 Сочный</button>
+        <button class="chip" data-cp="cinema">Кино</button>
+        <button class="chip" data-cp="night">Ночь</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="row">
+        <div class="row-info"><div class="row-label">Smart Vibrance</div><div class="row-desc">Сочные цвета без перенасыщения кожи и неба</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgVib" min="0" max="100" step="5"><span class="slider-val" id="lblFgVib">0%</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Local Clarity</div><div class="row-desc">Микроконтраст и анти-дымка без ореолов</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgClarity" min="0" max="100" step="5"><span class="slider-val" id="lblFgClarity">0%</span></div></div>
+      </div>
+      <div class="row">
+        <div class="row-info"><div class="row-label">Auto-HDR</div><div class="row-desc">Подсвечивает тёмные тени и углубляет контраст</div></div>
+        <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgHdr" min="0" max="100" step="5"><span class="slider-val" id="lblFgHdr">0%</span></div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HUD Masks -->
+  <div class="card">
+    <div class="card-head">
+      <div class="card-title">HUD-маски (запоминаются для каждой игры)</div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <button class="btn btn-primary" id="btnFgDrawMasks" style="padding:4px 10px;font-size:11.5px">Обвести в игре (3 с)</button>
+        <button class="btn" id="btnFgResetGames" style="padding:4px 9px;font-size:11.5px;color:var(--rose)">Сбросить</button>
+        <span style="font-size:11.5px;color:var(--text-3)">Подсветка</span>
+        <label class="switch"><input type="checkbox" id="swFgDebugHud"><span class="switch-track"></span></label>
+      </div>
+    </div>
+    <div class="card-pad">
+      <div id="fgHudCanvas" style="position:relative;width:100%;aspect-ratio:21/9;border-radius:10px;background:linear-gradient(135deg,#090d14,#131b28);border:1px solid var(--border-strong);overflow:hidden;cursor:crosshair;user-select:none">
+        <div style="position:absolute;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;font-size:11.5px;color:rgba(255,255,255,0.28)">
+          При первом запуске в новой игре откроется обводка HUD • ЛКМ добавить, ПКМ удалить
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Pro Advanced -->
+  <div class="adv-section" id="advFgSec">
+    <button class="adv-toggle" id="btnAdvFg">
+      <span class="adv-left">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>GPU, горячие клавиши и резкость (Pro)</span>
+      </span>
+      <span class="adv-chev">▾</span>
+    </button>
+    <div class="adv-body">
+      <div class="card">
+        <div class="card-body">
+          <div class="row">
+            <div class="row-info"><div class="row-label">Дополнительный хоткей Pro (работает и общий Ctrl+Alt+S)</div></div>
+            <div class="row-ctrl">
+              <div class="hk-wrap">
+                <button class="hk-rec" id="hkFgToggle" data-hk-key="hotkey">Ctrl+Alt+G</button>
+                <button class="btn hk-clear" data-hk-clear="hotkey">×</button>
+              </div>
+            </div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Видеокарта генерации</div><div class="row-desc">Можно вынести на встройку AMD/Intel (Dual-GPU)</div></div>
+            <div class="row-ctrl"><select class="select select-w" id="cmbFgGpu"></select></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">VSync (синхронизация с герцовкой)</div></div>
+            <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFgVsync"><span class="switch-track"></span></label></div>
+          </div>
+          <div class="row">
+            <div class="row-info"><div class="row-label">Резкость (CAS)</div></div>
+            <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngFgSharp" min="0" max="100" step="5"><span class="slider-val" id="lblFgSharp">25%</span></div></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- LSFG Profile Modal -->
 <div class="modal-backdrop" id="lsfgProfileModal">
   <div class="srv-modal" style="max-width:480px">
     <div class="srv-modal-head">
@@ -239,10 +545,64 @@
   const M = window.DeskLiteMod;
   const $ = id => document.getElementById(id);
   const send = (subCmd, data) => M.send('lsfg', subCmd, data);
+  const sendPro = (subCmd, data) => M.send('framegen', subCmd, data);
+
   let cur = null, editId = null, modeFilter = 'all';
+  let masks = [], dragStart = null, draftEl = null;
+
   M.wireHotkeys('lsfg');
   M.wireAdvToggle('advLsfgSec', 'btnAdvLsfg');
+  M.wireAdvToggle('advFgSec', 'btnAdvFg');
 
+  // Wire Pro hotkey recorder separately so it routes to 'framegen'
+  (function wireProHk(){
+    const btn = $('hkFgToggle');
+    if (btn) {
+      btn.onclick = () => {
+        btn.classList.add('recording');
+        btn.textContent = 'Нажмите клавиши...';
+        const handler = e => {
+          e.preventDefault(); e.stopPropagation();
+          if (['Control','Alt','Shift','Meta'].includes(e.key)) return;
+          window.removeEventListener('keydown', handler, true);
+          btn.classList.remove('recording');
+          if (e.key === 'Escape') { btn.textContent = (cur && cur.proState && cur.proState.hotkey) || 'Ctrl+Alt+G'; return; }
+          const parts = [];
+          if (e.ctrlKey) parts.push('Ctrl');
+          if (e.altKey) parts.push('Alt');
+          if (e.shiftKey) parts.push('Shift');
+          let k = e.key.length === 1 ? e.key.toUpperCase() : e.key;
+          if (k === ' ') k = 'Space';
+          parts.push(k);
+          const hk = parts.join('+');
+          btn.textContent = hk;
+          sendPro('set', { key: 'hotkey', value: hk });
+        };
+        window.addEventListener('keydown', handler, true);
+      };
+    }
+    const clr = document.querySelector('#panelFrameGenPro [data-hk-clear="hotkey"]');
+    if (clr) clr.onclick = () => sendPro('set', { key: 'hotkey', value: 'Off' });
+  })();
+
+  // Unified Engine Switcher
+  $('segUnifiedEngine').querySelectorAll('.seg-btn').forEach(b => {
+    b.onclick = () => send('selectEngine', { engine: b.dataset.eng });
+  });
+  $('btnBannerSteam').onclick = () => send('openSteam');
+  $('btnBannerPickLsfg').onclick = () => send('pickDir');
+
+  // FlyHigh Free Controls
+  $('btnFhAction').onclick = () => send('toggle');
+  $('btnFhDownload').onclick = () => send('fhDownload');
+  $('btnFhOpenDir').onclick = () => send('fhOpenDir');
+  $('segFhMult').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('fhSet', { key: 'fhMultiplier', value: parseInt(b.dataset.val, 10) }));
+  $('segFhK').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('fhSet', { key: 'fhQualityK', value: parseInt(b.dataset.val, 10) }));
+  $('segFhRepair').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => send('fhSet', { key: 'fhRepair', value: parseInt(b.dataset.val, 10) }));
+  $('swFhStatic').onchange = e => send('fhSet', { key: 'fhKeepStatic', value: e.target.checked });
+  $('swFhFps').onchange = e => send('fhSet', { key: 'fhDrawFps', value: e.target.checked });
+
+  // LSFG Controls
   $('swLsfgEnabled').onchange = e => send('set', { key: 'LsfgEnabled', value: e.target.checked });
   $('btnLsfgAction').onclick = () => send('toggle');
   $('btnLsfgReinit').onclick = () => send('reinit');
@@ -299,7 +659,6 @@
     $('mProfScale').value = String(p ? p.scalingType : (cur ? cur.LsfgScalingType : 0));
     $('lsfgProfileModal').classList.add('open');
   }
-
   $('btnLsfgNewProfile').onclick = () => openModal(null);
   $('btnLsfgModalClose').onclick = () => $('lsfgProfileModal').classList.remove('open');
   $('btnLsfgModalCancel').onclick = () => $('lsfgProfileModal').classList.remove('open');
@@ -343,10 +702,195 @@
     });
   }
 
+  // FrameGen Pro Hybrid Controls
+  $('btnFgToggle').onclick = () => sendPro('toggle');
+  $('btnFgProbe').onclick = () => sendPro('probe');
+  $('btnFgDrawMasks').onclick = () => sendPro('drawMasksOverlay');
+  $('btnFgResetGames').onclick = () => sendPro('resetGameMasks');
+  $('segFgMode').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => sendPro('set', { key: 'mode', value: parseInt(b.dataset.val, 10) }));
+  $('segFgMult').querySelectorAll('.seg-btn').forEach(b => b.onclick = () => sendPro('set', { key: 'multiplier', value: parseInt(b.dataset.val, 10) }));
+  $('cmbFgBackend').onchange = e => sendPro('set', { key: 'backend', value: parseInt(e.target.value, 10) });
+  $('cmbFgGpu').onchange = e => sendPro('set', { key: 'gpuAdapterIndex', value: parseInt(e.target.value, 10) });
+  $('cmbFgCorner').onchange = e => sendPro('set', { key: 'fpsCorner', value: parseInt(e.target.value, 10) });
+  $('swFgNeural').onchange = e => sendPro('set', { key: 'neuralRefine', value: e.target.checked });
+  $('swFgFps').onchange = e => sendPro('set', { key: 'drawFps', value: e.target.checked });
+  $('swFgDebugHud').onchange = e => sendPro('set', { key: 'debugHudMasks', value: e.target.checked });
+  $('swFgVsync').onchange = e => sendPro('set', { key: 'vsync', value: e.target.checked });
+
+  const bindProRng = (id, lblId, key, suffix) => {
+    const el = $(id);
+    el.oninput = () => { M.updateRangeFill(el); $(lblId).textContent = el.value + suffix; };
+    el.onchange = () => sendPro('set', { key, value: parseInt(el.value, 10) });
+  };
+  bindProRng('rngFgTarget', 'lblFgTarget', 'targetFps', ' FPS');
+  bindProRng('rngFgFlow', 'lblFgFlow', 'flowScalePct', '%');
+  bindProRng('rngFgSharp', 'lblFgSharp', 'sharpness', '%');
+  bindProRng('rngFgVib', 'lblFgVib', 'vibrance', '%');
+  bindProRng('rngFgClarity', 'lblFgClarity', 'clarity', '%');
+  bindProRng('rngFgHdr', 'lblFgHdr', 'autoHdr', '%');
+
+  $('fgColorPresets').querySelectorAll('.chip[data-cp]').forEach(ch => {
+    ch.onclick = () => sendPro('applyColorPreset', { preset: ch.dataset.cp });
+  });
+
+  // HUD Masks Canvas
+  const canvas = $('fgHudCanvas');
+  function renderMasks() {
+    canvas.querySelectorAll('.fg-mask-box').forEach(e => e.remove());
+    masks.forEach((m, idx) => {
+      const box = document.createElement('div');
+      box.className = 'fg-mask-box';
+      box.style.cssText =
+        'position:absolute;left:' + (m.x * 100).toFixed(2) + '%;top:' + (m.y * 100).toFixed(2) + '%;' +
+        'width:' + (m.w * 100).toFixed(2) + '%;height:' + (m.h * 100).toFixed(2) + '%;' +
+        'background:rgba(var(--accent-rgb),0.18);border:1.5px solid var(--accent);border-radius:4px;box-sizing:border-box;';
+      box.title = 'ПКМ — удалить зону HUD #' + (idx + 1);
+      box.oncontextmenu = e => {
+        e.preventDefault(); e.stopPropagation();
+        masks.splice(idx, 1);
+        renderMasks();
+        sendPro('setHudMasks', { masks });
+      };
+      canvas.appendChild(box);
+    });
+  }
+  canvas.addEventListener('mousedown', e => {
+    if (e.button !== 0 || masks.length >= 16) return;
+    const r = canvas.getBoundingClientRect();
+    dragStart = { x: (e.clientX - r.left) / r.width, y: (e.clientY - r.top) / r.height };
+    draftEl = document.createElement('div');
+    draftEl.style.cssText = 'position:absolute;background:rgba(var(--accent-rgb),0.28);border:1.5px dashed var(--accent);pointer-events:none;border-radius:4px';
+    canvas.appendChild(draftEl);
+  });
+  window.addEventListener('mousemove', e => {
+    if (!dragStart || !draftEl) return;
+    const r = canvas.getBoundingClientRect();
+    const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    const x = Math.min(dragStart.x, cx), y = Math.min(dragStart.y, cy);
+    draftEl.style.left = (x * 100) + '%'; draftEl.style.top = (y * 100) + '%';
+    draftEl.style.width = (Math.abs(cx - dragStart.x) * 100) + '%';
+    draftEl.style.height = (Math.abs(cy - dragStart.y) * 100) + '%';
+  });
+  window.addEventListener('mouseup', e => {
+    if (!dragStart || !draftEl) return;
+    const r = canvas.getBoundingClientRect();
+    const cx = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width));
+    const cy = Math.max(0, Math.min(1, (e.clientY - r.top) / r.height));
+    const x = Math.min(dragStart.x, cx), y = Math.min(dragStart.y, cy);
+    const w = Math.abs(cx - dragStart.x), h = Math.abs(cy - dragStart.y);
+    draftEl.remove(); draftEl = null; dragStart = null;
+    if (w >= 0.025 && h >= 0.025) {
+      masks.push({ x: +x.toFixed(4), y: +y.toFixed(4), w: +w.toFixed(4), h: +h.toFixed(4) });
+      renderMasks();
+      sendPro('setHudMasks', { masks });
+    }
+  });
+
+  function applyProState(p) {
+    if (!p) return;
+    $('fgTitle').textContent = p.active ? ('FrameGen Pro активен' + (p.targetTitle ? (' • ' + p.targetTitle) : '')) : 'FrameGen Pro (Гибрид)';
+    $('fgDesc').textContent = p.lastError || p.probeInfo || 'NVOFA 5.0 HW + FlyHigh Neural (tc-f16) + DX12 Refine';
+    const hasFh = !!(cur && cur.fhInstalled);
+    $('fgPill').textContent = !p.dllReady ? 'НЕТ DLL' : (p.active ? (p.paused ? 'ПАУЗА' : 'АКТИВЕН') : (p.countdown ? (p.countdownSec + 'С...') : (hasFh && p.nvofaAvailable ? 'HYBRID OK' : (p.nvofaAvailable ? 'NVOFA 5.0 OK' : 'DX12 FLOW'))));
+    $('fgPill').style.color = !p.dllReady ? 'var(--rose)' : (p.active ? 'var(--accent)' : 'var(--text-2)');
+    M.setHeroClass('heroFgPro', p.active ? 'state-on' : (!p.dllReady ? 'state-rose' : ''));
+    $('btnFgToggle').disabled = !p.dllReady;
+    $('btnFgToggle').textContent = p.active ? 'Остановить' : (p.countdown ? ('Отмена (' + p.countdownSec + ')') : 'Запустить (3 с)');
+
+    $('fgStatBase').textContent = p.active ? String(Math.round(p.baseFps || 0)) : '—';
+    $('fgStatOut').textContent = p.active ? String(Math.round(p.outputFps || 0)) : '—';
+    $('fgStatGpu').innerHTML = p.active ? ((p.totalGpuMs || 0).toFixed(1) + '<small>мс</small>') : '—<small>мс</small>';
+    $('fgStatBackend').textContent = p.backendName || (hasFh && p.nvofaAvailable ? 'Hybrid: FlyHigh + NVOFA 5.0' : (p.nvofaAvailable ? 'NVOFA 5.0 HW' : 'DX12 Compute Flow'));
+    $('lblFgProbe').textContent = p.probeInfo || '';
+
+    M.setSegActive('segFgMode', p.mode || 0, true);
+    M.setSegActive('segFgMult', p.multiplier || 2, true);
+    $('rowFgMult').style.display = (p.mode === 1) ? 'none' : 'flex';
+    $('rowFgTarget').style.display = (p.mode === 1) ? 'flex' : 'none';
+
+    const setR = (id, lblId, val, suf) => { const el = $(id); el.value = String(val); $(lblId).textContent = val + suf; M.updateRangeFill(el); };
+    setR('rngFgTarget', 'lblFgTarget', p.targetFps || 100, ' FPS');
+    setR('rngFgFlow', 'lblFgFlow', p.flowScalePct || 50, '%');
+    setR('rngFgSharp', 'lblFgSharp', p.sharpness ?? 25, '%');
+    setR('rngFgVib', 'lblFgVib', p.vibrance ?? 0, '%');
+    setR('rngFgClarity', 'lblFgClarity', p.clarity ?? 0, '%');
+    setR('rngFgHdr', 'lblFgHdr', p.autoHdr ?? 0, '%');
+
+    const vib = p.vibrance ?? 0, clr = p.clarity ?? 0, hdr = p.autoHdr ?? 0;
+    const activeCp = (vib === 0 && clr === 0 && hdr === 0) ? 'off'
+      : (vib === 40 && clr === 35 && hdr === 35) ? 'gta'
+      : (vib === 25 && clr === 25 && hdr === 50) ? 'cinema'
+      : (vib === 20 && clr === 40 && hdr === 75) ? 'night' : '';
+    $('fgColorPresets').querySelectorAll('.chip[data-cp]').forEach(ch => ch.classList.toggle('active', ch.dataset.cp === activeCp));
+
+    $('swFgNeural').checked = p.neuralRefine !== false;
+    $('swFgFps').checked = p.drawFps !== false;
+    $('cmbFgCorner').value = String(p.fpsCorner || 0);
+    $('cmbFgCorner').style.display = (p.drawFps !== false) ? 'inline-block' : 'none';
+    $('swFgDebugHud').checked = !!p.debugHudMasks;
+    $('cmbFgBackend').value = String(p.backend !== undefined ? p.backend : 0);
+    $('swFgVsync').checked = !!p.vsync;
+    if (!M.isRecording($('hkFgToggle'))) $('hkFgToggle').textContent = p.hotkey || 'Ctrl+Alt+G';
+
+    const gpuOpts = [{ v: -1, t: 'Авто (приоритет NVIDIA NVOFA)' }];
+    (p.adapters || []).forEach(a => gpuOpts.push({ v: a.index, t: a.name + (a.hasNvofa ? ' [NVOFA]' : '') }));
+    M.setOptions($('cmbFgGpu'), gpuOpts, p.gpuAdapterIndex !== undefined ? p.gpuAdapterIndex : -1);
+
+    if (!dragStart && Array.isArray(p.hudMasks)) {
+      masks = p.hudMasks;
+      renderMasks();
+    }
+  }
+
+  M.register('framegen', {
+    onState(p) {
+      if (!p) return;
+      if (cur) cur.proState = p;
+      applyProState(p);
+    }
+  });
+
   M.register('lsfg', {
     onState(d) {
       if (!d) return;
       cur = d;
+      const eng = d.effectiveEngine || (d.licenseOk ? 'lsfg' : 'flyhigh');
+      const proOk = !!d.proInstalled;
+      $('btnEngPro').style.display = proOk ? 'inline-flex' : 'none';
+      $('btnEngLsfg').textContent = d.licenseOk ? 'LSFG (Steam)' : 'LSFG (нет лиц.)';
+      $('segUnifiedEngine').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.eng === eng));
+
+      $('fgFallbackBanner').style.display = d.autoFallbackActive ? 'block' : 'none';
+      $('panelLsfg').style.display = (eng === 'lsfg') ? 'block' : 'none';
+      $('panelFlyHigh').style.display = (eng === 'flyhigh') ? 'block' : 'none';
+      $('panelFrameGenPro').style.display = (eng === 'pro' && proOk) ? 'block' : 'none';
+
+      // Update FlyHigh Free UI
+      $('fhTitle').textContent = d.fhActive ? ('FlyHigh активен' + (d.fhTargetTitle ? (' • ' + d.fhTargetTitle) : '')) : 'FlyHigh Neural FG (Бесплатно)';
+      $('fhDesc').textContent = d.fhDownloading ? (d.fhDownloadStatus || 'Скачивание...') : (d.fhStatusNote || 'Готов к запуску');
+      $('fhPill').textContent = d.fhDownloading ? (d.fhDownloadPct + '%') : (d.fhActive ? ((d.fhBaseFps || 0) + '→' + (d.fhOutFps || 0) + ' FPS') : (d.fhCountdown ? (d.fhCountdownSec + 'С...') : (d.fhInstalled ? 'FLYHIGH v' + (d.fhVersion || '0.8.2') : 'НЕ СКАЧАН')));
+      $('fhPill').style.color = d.fhActive ? 'var(--accent)' : (d.fhInstalled ? 'var(--text-2)' : '#fbbf24');
+      M.setHeroClass('heroFlyHigh', d.fhActive ? 'state-on' : '');
+      $('btnFhAction').disabled = !!d.fhDownloading;
+      $('btnFhAction').textContent = d.fhDownloading ? ('Загрузка ' + d.fhDownloadPct + '%') : (!d.fhInstalled ? 'Скачать FlyHigh' : (d.fhActive ? 'Остановить' : (d.fhCountdown ? ('Отмена (' + d.fhCountdownSec + ')') : 'Запустить (3 с)')));
+
+      $('lblFhRuntimeStatus').textContent = d.fhDownloading ? (d.fhDownloadStatus || 'Загрузка...') : (d.fhInstalled ? ('Установлен общий рантайм FlyHigh v' + (d.fhVersion || '0.8.2')) : 'Рантайм не скачан (~28 МБ с GitHub)');
+      $('lblFhRuntimePath').textContent = d.fhRuntimeDir || '%LOCALAPPDATA%\\DeskLite\\flyhigh';
+      $('lblFhGpuBadge').textContent = d.fhGpuInfo || (d.fhInstalled ? 'Готов (0 МБ VRAM)' : 'Не установлен');
+      $('btnFhDownload').disabled = !!d.fhDownloading;
+      $('btnFhDownload').textContent = d.fhInstalled ? 'Проверить' : 'Скачать v0.8.2';
+      $('fhProgressWrap').style.display = d.fhDownloading ? 'block' : 'none';
+      $('fhProgressBar').style.width = (d.fhDownloadPct || 0) + '%';
+
+      M.setSegActive('segFhMult', d.fhMultiplier || 2, true);
+      M.setSegActive('segFhK', d.fhQualityK || 1, true);
+      M.setSegActive('segFhRepair', d.fhRepair !== undefined ? d.fhRepair : 1, true);
+      $('swFhStatic').checked = d.fhKeepStatic !== false;
+      $('swFhFps').checked = d.fhDrawFps !== false;
+      if (!M.isRecording($('hkFhToggle'))) $('hkFhToggle').textContent = d.hk || 'Ctrl+Alt+S';
+
+      // Update LSFG UI
       $('swLsfgEnabled').checked = !!d.LsfgEnabled;
       if (!M.isRecording($('hkLsfgToggle'))) $('hkLsfgToggle').textContent = d.hk || 'Ctrl+Alt+S';
       const licOk = !!d.licenseOk;
@@ -385,6 +929,9 @@
       (d.displays || []).forEach((dp, i) => dispOpts.push({ v: i + 1, t: (i + 1) + ': ' + dp }));
       M.setOptions($('cmbLsfgDisp'), dispOpts, d.LsfgDisplayId || 0);
       renderProfiles(d);
+
+      // Update Pro panel if installed
+      if (proOk && d.proState) applyProState(d.proState);
     }
   });
 })();

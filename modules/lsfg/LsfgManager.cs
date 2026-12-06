@@ -196,6 +196,7 @@ namespace DeskLite
         private long _zeroSizeSinceTicks;
 
         public event Action StateChanged;
+        public Func<bool> InterceptHotkey;
 
         public LsfgEngineMode EngineMode { get { return _engineMode; } }
         public LsfgRunStatus RunStatus { get { return _runStatus; } }
@@ -240,7 +241,7 @@ namespace DeskLite
             {
                 _staCtrl = new StaDispatcherControl();
                 _staReady.Set();
-                InitializeEngineOnSta();
+                ProbeLicenseOnlyOnSta();
                 Application.Run();
             }
             catch
@@ -443,7 +444,11 @@ namespace DeskLite
 
         private void ToggleOnSta()
         {
-            if (_disposed || !_s.LsfgEnabled) return;
+            if (_disposed) return;
+            var intercept = InterceptHotkey;
+            if (intercept != null && intercept())
+                return;
+            if (!_s.LsfgEnabled) return;
             if (_engineMode == LsfgEngineMode.NotFound || _engineMode == LsfgEngineMode.LicenseMissing)
                 return;
             if (_runStatus == LsfgRunStatus.Countdown)
@@ -541,9 +546,9 @@ namespace DeskLite
                 return;
             }
 
-            if (_engineMode == LsfgEngineMode.NotFound || (_engineMode == LsfgEngineMode.NativeDll && !_dllInitialized))
+            if (_engineMode == LsfgEngineMode.NotFound)
             {
-                PostToSta(InitializeEngineOnSta);
+                PostToSta(ProbeLicenseOnlyOnSta);
                 return;
             }
 
@@ -564,6 +569,60 @@ namespace DeskLite
                     Notify();
                 });
             }
+        }
+
+        // Zero-RAM startup license & version probe (does NOT LoadLibrary Lossless.dll until LSFG is actually activated)
+        private void ProbeLicenseOnlyOnSta()
+        {
+            if (_disposed) return;
+
+            string dir = DiscoverInstallDirectory();
+            _installDir = dir ?? "";
+
+            if (string.IsNullOrEmpty(dir))
+            {
+                _engineMode = LsfgEngineMode.NotFound;
+                _dllVersion = "";
+                _statusNote = "Лицензия Steam LSFG (AppID 993090) не найдена";
+                Notify();
+                return;
+            }
+
+            string licErr;
+            if (!VerifySteamLicense(dir, out licErr))
+            {
+                _engineMode = LsfgEngineMode.LicenseMissing;
+                _dllVersion = "";
+                _statusNote = licErr;
+                Notify();
+                return;
+            }
+
+            string dllPath = Path.Combine(dir, "Lossless.dll");
+            string exePath = Path.Combine(dir, "LosslessScaling.exe");
+            if (File.Exists(dllPath))
+            {
+                Version ver = ReadFileVersion(dllPath);
+                _dllVersion = ver != null ? (ver.Major + "." + ver.Minor + "." + ver.Build) : "";
+                bool abiCompatible = (ver != null && ver.Major == 3 && ver.Minor == 2);
+                _engineMode = abiCompatible ? LsfgEngineMode.NativeDll : LsfgEngineMode.FallbackExe;
+                _statusNote = _s.LsfgEnabled
+                    ? ("Лицензия Steam OK • Lossless.dll v" + _dllVersion + " (0 МБ до запуска)")
+                    : "LSFG отключён в DeskLite";
+                Notify();
+                return;
+            }
+            if (File.Exists(exePath))
+            {
+                _engineMode = LsfgEngineMode.FallbackExe;
+                _statusNote = "Лицензия Steam OK • режим через LosslessScaling.exe";
+                Notify();
+                return;
+            }
+
+            _engineMode = LsfgEngineMode.NotFound;
+            _statusNote = "В папке не найден Lossless.dll";
+            Notify();
         }
 
         // ==================== INITIALIZATION & STEAM AUTO-DISCOVERY (ON STA) ====================

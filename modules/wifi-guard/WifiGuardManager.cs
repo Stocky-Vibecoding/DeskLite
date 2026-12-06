@@ -225,28 +225,33 @@ namespace DeskLite
                         continue;
                     }
 
-                    // Branch 2: Connected -> verify gateway
+                    // Branch 2: Connected -> verify gateway (with generous timeout so game/download spikes NEVER trigger false disconnects!)
                     connectAttempts = 0;
                     string gw = ResolveWifiGateway() ?? "192.168.0.1";
-                    bool gwOk = PingHost(gw, 500, 1);
+                    bool gwOk = PingHost(gw, 1500, 2);
 
                     if (!gwOk)
                     {
                         gwFailStreak++;
                         healthyStreak = 0;
                         netFailStreak = 0;
-                        if (gwFailStreak >= 2 && (_autoconfigDisabled || !IsAutoconfigEnabled()))
+                        // CRITICAL: Calling `netsh wlan set autoconfig enabled=yes` on Windows 11 forces WlanSvc
+                        // to drop the active Wi-Fi link for ~3.2s (Event 8003). ONLY do it after 5 full failed
+                        // gateway rounds (~15s of genuinely dead local link), NEVER on 1-2 lagged pings!
+                        if (gwFailStreak >= 5 && (_autoconfigDisabled || !IsAutoconfigEnabled()))
                         {
                             SetAutoconfig(iface, true);
                             _autoconfigDisabled = false;
                         }
-                        SetStatusIfChanged("Потеря шлюза " + gw + " (" + gwFailStreak + "/2)...");
-                        SleepInterruptible(1200);
+                        SetStatusIfChanged("Потеря шлюза " + gw + " (" + gwFailStreak + "/5)...");
+                        SleepInterruptible(2000);
                         continue;
                     }
 
                     gwFailStreak = 0;
-                    bool netOk = PingHost("1.1.1.1", 500, 1) || PingHost("8.8.8.8", 500, 1);
+                    // External connectivity check is informational ONLY: when the Wi-Fi link to the router is UP,
+                    // NEVER re-enable autoconfig on external ping spikes (that drops Wi-Fi for 3.2s and kicks games/WebSockets!).
+                    bool netOk = PingHost("77.88.8.8", 1200, 1) || PingHost("1.1.1.1", 1200, 1) || PingHost("8.8.8.8", 1200, 1);
 
                     if (netOk)
                     {
@@ -255,8 +260,7 @@ namespace DeskLite
 
                         if (healthyStreak >= 1)
                         {
-                            // Only verify/disable via netsh when not yet disabled, or once every ~60s (10 ticks)
-                            if (!_autoconfigDisabled || (healthyStreak % 10) == 0)
+                            if (!_autoconfigDisabled)
                             {
                                 if (IsAutoconfigEnabled())
                                     SetAutoconfig(iface, false);
@@ -272,18 +276,14 @@ namespace DeskLite
                     else
                     {
                         netFailStreak++;
-                        healthyStreak = 0;
-                        if (netFailStreak >= 2 && (_autoconfigDisabled || !IsAutoconfigEnabled()))
-                        {
-                            SetAutoconfig(iface, true);
-                            _autoconfigDisabled = false;
-                        }
-                        SetStatusIfChanged("Нет внешнего интернета (" + netFailStreak + "/2)");
+                        // Keep autoconfig disabled while router link is healthy — do NOT tear down Wi-Fi!
+                        if (netFailStreak >= 3)
+                            SetStatusIfChanged("Wi-Fi ОК, нет ответа от внешних DNS");
                     }
                 }
                 catch { }
 
-                SleepInterruptible(_autoconfigDisabled && healthyStreak >= 2 ? 6000 : 2500);
+                SleepInterruptible(_autoconfigDisabled && healthyStreak >= 2 ? 8000 : 3000);
             }
         }
 
