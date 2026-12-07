@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "free",
-  "generatedAt": "2026-12-07T14:35:51Z",
+  "generatedAt": "2026-12-07T14:42:48Z",
   "modules": [
     {
       "id": "android14",
@@ -12,32 +12,32 @@
       "iconSvg": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/android14.zip",
-      "sha256": "ff50ed4e8d25d406ef0a816eccb81f831513634a7d2bb5e6aa9db7c02083fd21",
-      "sizeBytes": 37274
+      "sha256": "23885da1bf193a279db477d85b8a99bd09e87a67dd2292dc929c073f24c12a16",
+      "sizeBytes": 37271
     },
     {
       "id": "discord",
       "name": "Discord",
-      "version": "2.2.2",
+      "version": "2.2.3",
       "minCoreVersion": "2.2.0",
-      "description": "Веб-клиент Discord внутри DeskLite с авто-прокси через sing-box (127.0.0.1:10808), косметической синхронизацией темы и выносом в отдельное окно по хоткею",
+      "description": "Веб-клиент Discord внутри DeskLite с авто-прокси через sing-box (127.0.0.1:10808), нативными глобальными хоткеями голоса и выносом в отдельное окно",
       "iconSvg": "<path d=\"M9 12h.01M15 12h.01M7.5 4.2c1.4-.5 2.9-.7 4.5-.7s3.1.2 4.5.7c1.6 1.8 2.6 4.4 2.8 7.3-.9 1.3-2.2 2.3-3.7 2.9l-.9-1.5c.6-.2 1.1-.5 1.6-.9-1.3.7-2.8 1-4.3 1s-3-.3-4.3-1c.5.4 1 .7 1.6.9l-.9 1.5c-1.5-.6-2.8-1.6-3.7-2.9.2-2.9 1.2-5.5 2.8-7.3z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/discord.zip",
-      "sha256": "f4e01987389438559e3ba1b50c06539123722edd73aa6a138f561cb09ac1d45f",
-      "sizeBytes": 23270
+      "sha256": "7ac72af48a53d9f5faae971cf6c13c21ab2c17e77b77c62aee6ba8e9e54a41a8",
+      "sizeBytes": 25935
     },
     {
       "id": "fluxer",
       "name": "Fluxer",
-      "version": "2.2.2",
+      "version": "2.2.3",
       "minCoreVersion": "2.2.0",
-      "description": "Клиент Fluxer прямо внутри DeskLite (всегда актуальная версия web.fluxer.app + self-hosted), синхронизация темы, прокси и отдельное окно по хоткею без разрыва звонка",
+      "description": "Клиент Fluxer прямо внутри DeskLite (web.fluxer.app + self-hosted), нативные глобальные хоткеи голоса и отдельное окно без разрыва звонка",
       "iconSvg": "<path d=\"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/fluxer.zip",
-      "sha256": "d0f43ef149b69aa1729575b7a1b8a9e7ebe8abc8cdcc0a8e3560ede9d7de2002",
-      "sizeBytes": 24132
+      "sha256": "2afed5ac473e43eecb689bcb3bd5249badba88b423a837ab482bf775bfab0482",
+      "sizeBytes": 26711
     },
     {
       "id": "lsfg",
@@ -48,44 +48,44 @@
       "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/lsfg.zip",
-      "sha256": "428a9ea53360ba038d9f050056121fe934637892e59b40d3fe472f2b6604969a",
-      "sizeBytes": 83776
+      "sha256": "8a991a1522463ce232f119a91a3b5ef5d539a89568d9aa471582685c4308f94e",
+      "sizeBytes": 83777
     },
     {
       "id": "style",
       "name": "Оформление",
-      "version": "2.1.2",
+      "version": "2.2.1",
       "minCoreVersion": "2.0.0",
       "description": "Виджеты рабочего стола (часы, корзина, сеть, медиа, заметки), панель задач, ExplorerBlurMica и перенос окон между мониторами",
       "iconSvg": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/style.zip",
-      "sha256": "31734a23a097171329edc3b89436de6e8449c25a1a6914205ed2cc883a71eb2b",
-      "sizeBytes": 651728
+      "sha256": "8b35354f0ddb81f9586a9c34a77998f40f610bdeb7c2aa6b0e07dbbd32414036",
+      "sizeBytes": 651731
     },
     {
       "id": "voice",
       "name": "Голосовой чат",
-      "version": "2.1.0",
+      "version": "2.2.1",
       "minCoreVersion": "2.0.0",
       "description": "Bluetooth-маршрутизация звука телефона, микрофона и VB-Cable в голосовой чат",
       "iconSvg": "<path d=\"M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/voice.zip",
-      "sha256": "3aa18743f0dfcd6dac9c75550382422c1d36d6f5c1d2f9bf9521dd708522787d",
-      "sizeBytes": 1343782
+      "sha256": "b58919267356f89c9089704ed002056dd9fb5f835d516bedc422bce4239c3362",
+      "sizeBytes": 1343984
     },
     {
       "id": "vpn",
       "name": "VPN и сеть",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "minCoreVersion": "2.0.0",
       "description": "Умная маршрутизация sing-box, подписки, тест пинга и обход игровых лаунчеров",
       "iconSvg": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/vpn.zip",
-      "sha256": "6a132fa6307be9fdbf402556a42a70774d3f2ea8038fe2715855e633c6a8eb8e",
-      "sizeBytes": 23782
+      "sha256": "f3b308071ffd17f551407729e2f2d631f4a6baa9f5cd4d10516c7e774fcf7cc1",
+      "sizeBytes": 23811
     },
     {
       "id": "wifi-guard",
@@ -96,8 +96,8 @@
       "iconSvg": "<path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M1.42 9a16 16 0 0 1 21.16 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><line x1=\"12\" y1=\"20\" x2=\"12.01\" y2=\"20\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/wifi-guard.zip",
-      "sha256": "3bd56942870b76eff8fb46f854a209148e326b5b4a7f085979487e998d6562da",
-      "sizeBytes": 8697
+      "sha256": "6bc42e3e8431dfaff80a428908cd669d72343996aa7b35fb7cb229956065607f",
+      "sizeBytes": 8701
     }
   ]
 }
