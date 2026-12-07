@@ -1,7 +1,7 @@
 {
   "id": "style",
   "name": "Оформление",
-  "version": "2.1.2",
+  "version": "2.2.1",
   "minCoreVersion": "2.0.0",
   "tabOrder": 10,
   "hasTab": true,

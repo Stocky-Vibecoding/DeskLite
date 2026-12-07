@@ -30,6 +30,36 @@
         </div>
         <div class="row">
           <div class="row-info">
+            <div class="row-label">Глобальный Mute (микрофон)</div>
+            <div class="row-desc">Работает в фоне и поверх полноэкранных игр (клавиши или боковые кнопки мыши X1/X2)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkDscMute" data-hk-key="muteHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="muteHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Deafen (звук + микрофон)</div>
+            <div class="row-desc">Мгновенно отключает/включает звук и микрофон в Discord без сворачивания игры</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkDscDeafen" data-hk-key="deafenHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="deafenHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Push-to-Talk (удержание)</div>
+            <div class="row-desc">Включает микрофон пока зажата клавиша/кнопка мыши (+150 мс хвост при отпускании)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkDscPtt" data-hk-key="pttHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="pttHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
             <div class="row-label">Подключение и обход блокировок (DPI)</div>
             <div class="row-desc">Встроенный обход DPI работает без VPN; при включённом DeskLite VPN можно пустить через него</div>
           </div>
@@ -185,6 +215,9 @@
         $('dscPlaceholderDesc').textContent = d.status || '';
       }
       if (!M.isRecording($('hkDscPopout'))) $('hkDscPopout').textContent = d.popHotkey || 'Ctrl+Alt+D';
+      if (!M.isRecording($('hkDscMute'))) $('hkDscMute').textContent = d.muteHotkey || 'Выкл';
+      if (!M.isRecording($('hkDscDeafen'))) $('hkDscDeafen').textContent = d.deafenHotkey || 'Выкл';
+      if (!M.isRecording($('hkDscPtt'))) $('hkDscPtt').textContent = d.pttHotkey || 'Выкл';
       $('cmbDscZoom').value = String(d.zoomPct || 85);
       $('swDscTheme').checked = d.themeSync !== false;
       $('swDscKeepAlive').checked = d.keepAliveInTray !== false;

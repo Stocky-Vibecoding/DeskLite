@@ -30,6 +30,36 @@
         </div>
         <div class="row">
           <div class="row-info">
+            <div class="row-label">Глобальный Mute (микрофон)</div>
+            <div class="row-desc">Работает в фоне и поверх полноэкранных игр (клавиши или боковые кнопки мыши X1/X2)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxMute" data-hk-key="muteHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="muteHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Deafen (звук + микрофон)</div>
+            <div class="row-desc">Мгновенно отключает/включает звук и микрофон в Fluxer без сворачивания игры</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxDeafen" data-hk-key="deafenHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="deafenHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Push-to-Talk (удержание)</div>
+            <div class="row-desc">Включает микрофон пока зажата клавиша/кнопка мыши (+150 мс хвост при отпускании)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxPtt" data-hk-key="pttHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="pttHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
             <div class="row-label">Адрес сервера (официальный или self-hosted)</div>
             <div class="row-desc">По умолчанию используется актуальная веб-версия <code>https://web.fluxer.app</code></div>
           </div>
@@ -201,6 +231,9 @@
         $('flxPlaceholderDesc').textContent = d.status || '';
       }
       if (!M.isRecording($('hkFlxPopout'))) $('hkFlxPopout').textContent = d.popHotkey || 'Ctrl+Alt+F';
+      if (!M.isRecording($('hkFlxMute'))) $('hkFlxMute').textContent = d.muteHotkey || 'Выкл';
+      if (!M.isRecording($('hkFlxDeafen'))) $('hkFlxDeafen').textContent = d.deafenHotkey || 'Выкл';
+      if (!M.isRecording($('hkFlxPtt'))) $('hkFlxPtt').textContent = d.pttHotkey || 'Выкл';
       if (document.activeElement !== $('txtFlxUrl')) $('txtFlxUrl').value = d.serverUrl || 'https://web.fluxer.app';
       $('cmbFlxZoom').value = String(d.zoomPct || 85);
       $('swFlxTheme').checked = d.themeSync !== false;

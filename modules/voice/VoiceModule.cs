@@ -19,6 +19,8 @@ namespace DeskLite.Modules.Voice
         private List<string> _micNames = new List<string>();
         private string _cableMsg = "";
         private volatile bool _loadingLists;
+        private int _hookWatchdogSec;
+        private bool _bootHookRefreshed;
 
         public void Initialize(IModuleHost host)
         {
@@ -35,6 +37,22 @@ namespace DeskLite.Modules.Voice
                 _host.RequestTrayRefresh();
             };
             RefreshListsAsync();
+        }
+
+        private void ReinstallVoiceHooksSafe()
+        {
+            if (_voice == null) return;
+            // Do not reset hold state while user is actively holding the music hotkey
+            if (_s.VoiceHotkeyHoldMode && _voice.IsMusicModeActive) return;
+            _host.RunOnUiThread(() =>
+            {
+                try
+                {
+                    if (_voice != null && !(_s.VoiceHotkeyHoldMode && _voice.IsMusicModeActive))
+                        _voice.OnSettingsChanged();
+                }
+                catch { }
+            });
         }
 
         private void RefreshListsAsync()
@@ -204,17 +222,31 @@ namespace DeskLite.Modules.Voice
             return new ToolStripItem[] { item };
         }
 
-        public void OnTelemetryTick(TelemetrySnapshot stats) { }
+        public void OnTelemetryTick(TelemetrySnapshot stats)
+        {
+            if (_voice == null) return;
+            _hookWatchdogSec++;
+            // Auto-heal WH_KEYBOARD_LL / WH_MOUSE_LL hooks if Windows silently unhooked them under UI/game load
+            if ((!_bootHookRefreshed && _hookWatchdogSec >= 3) || _hookWatchdogSec >= 10)
+            {
+                _bootHookRefreshed = true;
+                _hookWatchdogSec = 0;
+                ReinstallVoiceHooksSafe();
+            }
+        }
+
         public void OnFastTick()
         {
             if (_voice != null)
                 _host.PushModuleEvent(Id, "vu", new Dictionary<string, object> { { "level", _voice.LiveLevel }, { "music", _voice.IsMusicModeActive } });
         }
+
         public void OnSystemEvent(string ev)
         {
             if (ev == "suspend" || ev == "shutdown") _voice.ReleaseAllKeysSafety();
-            else if (ev == "settingsChanged") _voice.OnSettingsChanged();
+            else if (ev == "settingsChanged" || ev == "resume" || ev == "unlock") ReinstallVoiceHooksSafe();
         }
+
         public bool HandleCliArgs(string[] args) { return false; }
         public void Dispose() { if (_voice != null) _voice.Dispose(); }
     }
