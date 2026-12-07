@@ -1022,6 +1022,7 @@ namespace DeskLite
                 "youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "ggpht.com",
                 "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media",
                 "discordcdn.com", "discordstatus.com", "dis.gd", "discord.co", "discord.new", "discord.gift", "discord.gifts", "discord.app",
+                "discordcdn.com", "discordstatus.com", "dis.gd", "discord.co", "discord.new", "discord.gift", "discord.gifts", "discord.app",
                 "instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "threads.net",
                 "x.com", "twitter.com", "twimg.com", "t.co",
                 "rutracker.org", "nnmclub.to", "rutor.info", "ntc.party",
