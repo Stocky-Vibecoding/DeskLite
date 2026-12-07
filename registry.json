@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "free",
-  "generatedAt": "2026-12-06T22:52:45Z",
+  "generatedAt": "2026-12-07T14:35:51Z",
   "modules": [
     {
       "id": "android14",
@@ -12,8 +12,8 @@
       "iconSvg": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/android14.zip",
-      "sha256": "81f82270c1b578a4c866c9a3f20014b1b669587dbd6d27e537b986e22569a1c7",
-      "sizeBytes": 37277
+      "sha256": "ff50ed4e8d25d406ef0a816eccb81f831513634a7d2bb5e6aa9db7c02083fd21",
+      "sizeBytes": 37274
     },
     {
       "id": "discord",
@@ -24,7 +24,7 @@
       "iconSvg": "<path d=\"M9 12h.01M15 12h.01M7.5 4.2c1.4-.5 2.9-.7 4.5-.7s3.1.2 4.5.7c1.6 1.8 2.6 4.4 2.8 7.3-.9 1.3-2.2 2.3-3.7 2.9l-.9-1.5c.6-.2 1.1-.5 1.6-.9-1.3.7-2.8 1-4.3 1s-3-.3-4.3-1c.5.4 1 .7 1.6.9l-.9 1.5c-1.5-.6-2.8-1.6-3.7-2.9.2-2.9 1.2-5.5 2.8-7.3z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/discord.zip",
-      "sha256": "8c1ddea9590c5ce8614cd64a45e6230f02e61048e35891ef7c8333d087111141",
+      "sha256": "f4e01987389438559e3ba1b50c06539123722edd73aa6a138f561cb09ac1d45f",
       "sizeBytes": 23270
     },
     {
@@ -36,8 +36,8 @@
       "iconSvg": "<path d=\"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/fluxer.zip",
-      "sha256": "9a8983eb2245ca3da1642827bf8d5e3d4aa08ae3ce6822728b52c00f194479bf",
-      "sizeBytes": 24133
+      "sha256": "d0f43ef149b69aa1729575b7a1b8a9e7ebe8abc8cdcc0a8e3560ede9d7de2002",
+      "sizeBytes": 24132
     },
     {
       "id": "lsfg",
@@ -48,7 +48,7 @@
       "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/lsfg.zip",
-      "sha256": "99e8218f70bbba74c54cf6baf915bf2d9592db76adef7dc366369966f51c8be4",
+      "sha256": "428a9ea53360ba038d9f050056121fe934637892e59b40d3fe472f2b6604969a",
       "sizeBytes": 83776
     },
     {
@@ -60,8 +60,8 @@
       "iconSvg": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/style.zip",
-      "sha256": "b2d7582f7cff97fb3e26859e2cec34ba364d7210afc124aa6b24b7ee02e101b2",
-      "sizeBytes": 651727
+      "sha256": "31734a23a097171329edc3b89436de6e8449c25a1a6914205ed2cc883a71eb2b",
+      "sizeBytes": 651728
     },
     {
       "id": "voice",
@@ -72,8 +72,8 @@
       "iconSvg": "<path d=\"M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/voice.zip",
-      "sha256": "5527b63381ae1d30e7d0e15b99cfb503192251c0cd79a5ed732ea40feb2a75af",
-      "sizeBytes": 1343785
+      "sha256": "3aa18743f0dfcd6dac9c75550382422c1d36d6f5c1d2f9bf9521dd708522787d",
+      "sizeBytes": 1343782
     },
     {
       "id": "vpn",
@@ -84,8 +84,8 @@
       "iconSvg": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/vpn.zip",
-      "sha256": "bfb2f32ab2633a960b339b6127a68366d4a6648b87cf1a58fb0ca1fe0a44bf8a",
-      "sizeBytes": 23545
+      "sha256": "6a132fa6307be9fdbf402556a42a70774d3f2ea8038fe2715855e633c6a8eb8e",
+      "sizeBytes": 23782
     },
     {
       "id": "wifi-guard",
@@ -96,8 +96,8 @@
       "iconSvg": "<path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M1.42 9a16 16 0 0 1 21.16 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><line x1=\"12\" y1=\"20\" x2=\"12.01\" y2=\"20\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/wifi-guard.zip",
-      "sha256": "88f303cf797125073d257f0c81a5e141620315056a304f6d6a249af29366c21a",
-      "sizeBytes": 8700
+      "sha256": "3bd56942870b76eff8fb46f854a209148e326b5b4a7f085979487e998d6562da",
+      "sizeBytes": 8697
     }
   ]
 }
