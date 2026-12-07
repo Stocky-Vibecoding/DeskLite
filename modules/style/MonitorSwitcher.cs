@@ -60,6 +60,16 @@ namespace DeskLite
             }
         }
 
+        public void ReinstallLowLevelHook()
+        {
+            if (_llHookHandle != IntPtr.Zero)
+            {
+                NativeMethods.UnhookWindowsHookEx(_llHookHandle);
+                _llHookHandle = IntPtr.Zero;
+            }
+            UpdateLowLevelHook();
+        }
+
         private IntPtr LowLevelKeyboardCallback(int nCode, IntPtr wParam, IntPtr lParam)
         {
             if (nCode >= 0)
