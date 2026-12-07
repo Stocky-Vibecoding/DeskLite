@@ -1021,6 +1021,7 @@ namespace DeskLite
                 "chatgpt.com", "openai.com", "claude.ai", "anthropic.com", "x.ai", "grok.com",
                 "youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "ggpht.com",
                 "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media",
+                "discordcdn.com", "discordstatus.com", "dis.gd", "discord.co", "discord.new", "discord.gift", "discord.gifts", "discord.app",
                 "instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "threads.net",
                 "x.com", "twitter.com", "twimg.com", "t.co",
                 "rutracker.org", "nnmclub.to", "rutor.info", "ntc.party",
@@ -1124,6 +1125,21 @@ namespace DeskLite
 
             if (!allVpn)
             {
+                // CRITICAL for Discord Voice (WebRTC UDP has no SNI/domain -> without this it falls to direct and stalls on "Проверка маршрутов"):
+                // 1) Route desktop Discord / Vesktop / Dorion / Legcord (both TCP + UDP) through VPN proxy
+                routeRules.Add(new Dictionary<string, object>
+                {
+                    { "process_name", new[] { "Discord.exe", "DiscordPTB.exe", "DiscordCanary.exe", "Vesktop.exe", "Legcord.exe", "Dorion.exe" } },
+                    { "outbound", "proxy" }
+                });
+                // 2) Route WebView2 WebRTC UDP voice (built-in DeskLite Discord) through VPN proxy while keeping TCP split-tunneled by domain
+                routeRules.Add(new Dictionary<string, object>
+                {
+                    { "process_name", new[] { "msedgewebview2.exe" } },
+                    { "network", "udp" },
+                    { "outbound", "proxy" }
+                });
+
                 if (ruSiteTags.Count > 0)
                     routeRules.Add(new Dictionary<string, object> { { "rule_set", ruSiteTags }, { "outbound", "direct" } });
 
