@@ -1028,7 +1028,8 @@ namespace DeskLite
                 "rutracker.org", "nnmclub.to", "rutor.info", "ntc.party",
                 "spotify.com", "scdn.co", "soundcloud.com", "patreon.com",
                 "medium.com", "canva.com", "figma.com", "quora.com", "linkedin.com",
-                "viber.com", "signal.org", "cloudflare-ech.com"
+                "viber.com", "signal.org", "cloudflare-ech.com",
+                "workers.dev", "pages.dev"
             };
 
             string[] directGameAndAppDomains = {
