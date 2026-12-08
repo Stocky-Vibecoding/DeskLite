@@ -1075,7 +1075,7 @@ namespace DeskLite
                 new Dictionary<string, object> { { "action", "sniff" } },
                 new Dictionary<string, object> { { "protocol", "dns" }, { "action", "hijack-dns" } },
                 new Dictionary<string, object> { { "ip_is_private", true }, { "outbound", "direct" } },
-                new Dictionary<string, object> { { "process_name", new[] { "DeskLite.exe", "Fluxer.exe", "mcp-proxy.exe" } }, { "outbound", "direct" } }
+                new Dictionary<string, object> { { "process_name", new[] { "DeskLite.exe", "Fluxer.exe" } }, { "outbound", "direct" } }
             };
 
             if (bypassGames)
