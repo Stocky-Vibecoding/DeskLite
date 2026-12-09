@@ -1,7 +1,7 @@
 {
   "schema": 1,
   "channel": "free",
-  "generatedAt": "2026-12-09T01:37:10Z",
+  "generatedAt": "2026-12-09T01:51:53Z",
   "modules": [
     {
       "id": "android14",
@@ -12,20 +12,20 @@
       "iconSvg": "<rect x=\"5\" y=\"2\" width=\"14\" height=\"20\" rx=\"2.5\"/><line x1=\"12\" y1=\"18\" x2=\"12.01\" y2=\"18\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/android14.zip",
-      "sha256": "9b77d9ed56d4a91ad35a2bc10358a8171049580d86968449bc6f0e1e5acfc84c",
-      "sizeBytes": 37273
+      "sha256": "ad7d6dcfca1c0a4787556d683b16399a05f39652d62eeec40b6993b270c0c274",
+      "sizeBytes": 37272
     },
     {
       "id": "discord",
       "name": "Discord",
-      "version": "2.2.5",
+      "version": "2.2.6",
       "minCoreVersion": "2.2.0",
       "description": "Веб-клиент Discord внутри DeskLite с авто-прокси через sing-box (127.0.0.1:10808), нативными глобальными хоткеями голоса и выносом в отдельное окно",
       "iconSvg": "<path d=\"M9 12h.01M15 12h.01M7.5 4.2c1.4-.5 2.9-.7 4.5-.7s3.1.2 4.5.7c1.6 1.8 2.6 4.4 2.8 7.3-.9 1.3-2.2 2.3-3.7 2.9l-.9-1.5c.6-.2 1.1-.5 1.6-.9-1.3.7-2.8 1-4.3 1s-3-.3-4.3-1c.5.4 1 .7 1.6.9l-.9 1.5c-1.5-.6-2.8-1.6-3.7-2.9.2-2.9 1.2-5.5 2.8-7.3z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/discord.zip",
-      "sha256": "4020229c55c6ec89c14491568146e71af2f95fb494560c16c21690849c7438a4",
-      "sizeBytes": 30167
+      "sha256": "9a34645551582b9837648f4d364be7a6afaf8f3e587e3574d8e26168f9151fd1",
+      "sizeBytes": 30288
     },
     {
       "id": "fluxer",
@@ -36,7 +36,7 @@
       "iconSvg": "<path d=\"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/fluxer.zip",
-      "sha256": "de7a4f800d395b4a6560e5dbafc04e94f4129937ad8ad4558b32a44a80ca40e2",
+      "sha256": "8ab7be0e14c4d4ee81e753a1d4732257f978c9937ec4aec9e71fbaf7caa0410f",
       "sizeBytes": 26740
     },
     {
@@ -48,8 +48,8 @@
       "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/lsfg.zip",
-      "sha256": "158169ea749b315090010eb58cfb0fad713e461f127410fe50e43dd6341a8c33",
-      "sizeBytes": 83776
+      "sha256": "aba7bbda6f7baf48489ac153ec7691e331f9d9f32602bc00a1547371a7c9d7e6",
+      "sizeBytes": 83779
     },
     {
       "id": "style",
@@ -60,32 +60,32 @@
       "iconSvg": "<rect x=\"2\" y=\"3\" width=\"20\" height=\"14\" rx=\"2\"/><line x1=\"8\" y1=\"21\" x2=\"16\" y2=\"21\"/><line x1=\"12\" y1=\"17\" x2=\"12\" y2=\"21\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/style.zip",
-      "sha256": "8d57547eb93e0232f191d34456b2b8c5d7e1d09503f69d3663a60b0bc204760d",
-      "sizeBytes": 651886
+      "sha256": "582742d479e249583f2b4c07f1b3c5a8c7fe6b196bac74bfeddb55cabb49bded",
+      "sizeBytes": 651884
     },
     {
       "id": "voice",
       "name": "Голосовой чат",
-      "version": "2.2.2",
+      "version": "2.2.3",
       "minCoreVersion": "2.0.0",
       "description": "Bluetooth-маршрутизация звука телефона, микрофона и VB-Cable в голосовой чат",
       "iconSvg": "<path d=\"M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z\"/><path d=\"M19 10v2a7 7 0 0 1-14 0v-2\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/voice.zip",
-      "sha256": "da76fb966a13295e87b24027d49981a6f9ca2c4fdae36ec3872fc157c4e336b2",
-      "sizeBytes": 1344043
+      "sha256": "88e86b035ca54811e315472656428498a72d34a46be59b53f8238e5d8f6db961",
+      "sizeBytes": 1344865
     },
     {
       "id": "vpn",
       "name": "VPN и сеть",
-      "version": "2.1.4",
+      "version": "2.2.0",
       "minCoreVersion": "2.0.0",
-      "description": "Умная маршрутизация sing-box, подписки, тест пинга и обход игровых лаунчеров",
+      "description": "Умная маршрутизация sing-box, подписки, тест пинга, обход игровых лаунчеров и опциональный Zapret DPI (Discord/YouTube без VPN)",
       "iconSvg": "<path d=\"M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/vpn.zip",
-      "sha256": "432cb4543230a67a58147c5d8a74a63dcd66ab17d4d00987d043d78247c71dff",
-      "sizeBytes": 23996
+      "sha256": "49e8782ddf890da3fdc83959df701331bafc00709e08683af7275cbd5f1393b4",
+      "sizeBytes": 29759
     },
     {
       "id": "wifi-guard",
@@ -96,7 +96,7 @@
       "iconSvg": "<path d=\"M5 12.55a11 11 0 0 1 14.08 0\"/><path d=\"M1.42 9a16 16 0 0 1 21.16 0\"/><path d=\"M8.53 16.11a6 6 0 0 1 6.95 0\"/><line x1=\"12\" y1=\"20\" x2=\"12.01\" y2=\"20\"/>",
       "channel": "free",
       "downloadUrl": "https://github.com/Stocky-Vibecoding/DeskLite/releases/download/v2.0.0/wifi-guard.zip",
-      "sha256": "3b9185c2fa5987d1c74f5bbc2a73b476c9415599bdc08ef5c01fe008e0e13aa9",
+      "sha256": "3d816c5452bebd6d28d3ea1a217e36f23de9af72380479cd2eb9a3bd56660cce",
       "sizeBytes": 8740
     }
   ]
