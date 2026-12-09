@@ -440,13 +440,13 @@ namespace DeskLite
             try
             {
                 string exe = Application.ExecutablePath;
+                int pid = Process.GetCurrentProcess().Id;
                 Process.Start(new ProcessStartInfo
                 {
-                    FileName = "cmd.exe",
-                    Arguments = "/c timeout /t 1 /nobreak >nul & start \"\" \"" + exe + "\" --settings --tab=modules",
-                    UseShellExecute = false,
-                    CreateNoWindow = true,
-                    WindowStyle = ProcessWindowStyle.Hidden
+                    FileName = exe,
+                    Arguments = "--wait-pid=" + pid + " --settings --tab=modules",
+                    WorkingDirectory = Path.GetDirectoryName(exe),
+                    UseShellExecute = false
                 });
             }
             catch { }
@@ -588,6 +588,7 @@ namespace DeskLite
             WebViewBootstrap.RegisterAssemblyResolver();
             bool openSettings = false;
             string initialTab = "overview";
+            int waitPid = 0;
             if (args != null)
             {
                 foreach (var a in args)
@@ -598,11 +599,40 @@ namespace DeskLite
                         openSettings = true;
                         initialTab = a.Substring(6).Trim();
                     }
+                    else if (a.StartsWith("--wait-pid=", StringComparison.OrdinalIgnoreCase))
+                    {
+                        int.TryParse(a.Substring(11).Trim(), out waitPid);
+                    }
                 }
             }
 
-            bool createdNew;
-            using (var mutex = new Mutex(true, "Global\\StockyDeskLiteSingleInstance", out createdNew))
+            if (waitPid > 0)
+            {
+                try
+                {
+                    using (var oldProc = Process.GetProcessById(waitPid))
+                    {
+                        if (!oldProc.HasExited)
+                            oldProc.WaitForExit(8000);
+                    }
+                }
+                catch { }
+                Thread.Sleep(250);
+            }
+
+            bool createdNew = false;
+            Mutex mutex = null;
+            int maxTries = waitPid > 0 ? 25 : 1;
+            for (int attempt = 0; attempt < maxTries; attempt++)
+            {
+                mutex = new Mutex(true, "Global\\StockyDeskLiteSingleInstance", out createdNew);
+                if (createdNew) break;
+                mutex.Dispose();
+                mutex = null;
+                if (attempt + 1 < maxTries) Thread.Sleep(200);
+            }
+
+            using (mutex)
             {
                 if (!createdNew)
                 {

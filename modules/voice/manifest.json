@@ -1,7 +1,7 @@
 {
   "id": "voice",
   "name": "Голосовой чат",
-  "version": "2.2.2",
+  "version": "2.2.3",
   "minCoreVersion": "2.0.0",
   "tabOrder": 20,
   "hasTab": true,

@@ -36,6 +36,13 @@
       <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneHp" min="0" max="100"><span class="slider-val" id="lblPhoneHp">80%</span></div></div>
     </div>
     <div class="row">
+      <div class="row-info">
+        <div class="row-label">Автовыравнивание громкости телефона (нормализация)</div>
+        <div class="row-desc">Подтягивает тихие видео (YouTube) и сглаживает громкие треки (Яндекс.Музыка) до одного ровного уровня без усиления шума в паузах</div>
+      </div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swPhoneNorm"><span class="switch-track"></span></label></div>
+    </div>
+    <div class="row">
       <div class="row-info"><div class="row-label">Музыка → в голосовой чат</div></div>
       <div class="row-ctrl"><div class="slider-wrap"><input type="range" class="range" id="rngPhoneChat" min="0" max="150"><span class="slider-val" id="lblPhoneChat">80%</span></div></div>
     </div>
@@ -161,6 +168,7 @@
   $('swChatLimiter').onchange = e => send('set', { key: 'VoiceChatLimiter', value: e.target.checked });
   $('swTalkOver').onchange = e => send('set', { key: 'talkOverEnabled', value: e.target.checked });
   $('swTalkOverDuck').onchange = e => send('set', { key: 'talkOverDuckHp', value: e.target.checked });
+  $('swPhoneNorm').onchange = e => send('set', { key: 'phoneNormalize', value: e.target.checked });
 
   const bindVol = (id, key, lblId) => {
     const el = $(id);
@@ -197,6 +205,7 @@
       $('swChatLimiter').checked = !!s.VoiceChatLimiter;
       $('swTalkOver').checked = s.talkOverEnabled !== false;
       $('swTalkOverDuck').checked = s.talkOverDuckHp !== false;
+      $('swPhoneNorm').checked = s.phoneNormalize !== false;
 
       const setV = (id, lblId, v) => { const el = $(id); el.value = String(v); $(lblId).textContent = v + '%'; M.updateRangeFill(el); };
       setV('rngPhoneHp', 'lblPhoneHp', s.VoicePhoneHeadphoneVol ?? 80);

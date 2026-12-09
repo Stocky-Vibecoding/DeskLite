@@ -131,6 +131,7 @@ namespace DeskLite.Modules.Discord
         private IsolatedVpnProxy _isoProxy;
         private bool _usingVpnTun;
         private bool _usingIsoProxy;
+        private bool _usingZapret;
         private int _vpnMismatchTicks;
         private DateTime _lastAutoSwitchUtc = DateTime.MinValue;
         private int _crashCount;
@@ -247,6 +248,12 @@ namespace DeskLite.Modules.Discord
             return IsLocalProxyPortOpen(10808);
         }
 
+        private bool IsZapretActive()
+        {
+            object shared = _host != null ? _host.GetSharedData("zapret.active") : null;
+            return (shared is bool) && (bool)shared;
+        }
+
         private string StartDpiBypass()
         {
             if (_dpiProxy == null) _dpiProxy = new LocalDpiBypassProxy();
@@ -263,7 +270,9 @@ namespace DeskLite.Modules.Discord
         {
             _usingVpnTun = false;
             _usingIsoProxy = false;
+            _usingZapret = false;
             bool vpnUp = IsDeskLiteVpnReady();
+            bool zapUp = !vpnUp && IsZapretActive();
 
             // CRITICAL for Discord Voice (WebRTC UDP + Voice WSS):
             // 1) When DeskLite Smart VPN (sing-box TUN) is active, stop isolated proxy and let msedgewebview2.exe
@@ -275,8 +284,16 @@ namespace DeskLite.Modules.Discord
                 _proxyActuallyUsed = true;
                 return ""; // Direct into sing-box TUN (TCP + WebRTC UDP)
             }
-            // 2) When Smart VPN is OFF, prefer isolated no-TUN sing-box micro-proxy (handles TSPU blocks on
-            //    discord.com / gateway.discord.gg / *.discord.media with 0 impact on game ping), fallback to DPI Bypass.
+            // 2) When Zapret (winws + WinDivert) is active, go direct so winws handles BOTH TCP/WSS and WebRTC UDP voice!
+            if ((_proxyMode == 0 || _proxyMode == 1) && zapUp)
+            {
+                try { if (_isoProxy != null) _isoProxy.Stop(); } catch { }
+                _usingZapret = true;
+                _proxyActuallyUsed = true;
+                return ""; // Direct into Zapret WinDivert (TCP + WebRTC UDP, zero VPN!)
+            }
+            // 3) When both Smart VPN and Zapret are OFF, prefer isolated no-TUN sing-box micro-proxy
+            //    (opens discord.com / gateway.discord.gg with 0 impact on game ping), fallback to DPI Bypass.
             if (_proxyMode == 0 || _proxyMode == 1)
             {
                 if (_isoProxy == null) _isoProxy = new IsolatedVpnProxy(_host.DataDir);
@@ -344,8 +361,9 @@ namespace DeskLite.Modules.Discord
         private string GetOnlineStatusText()
         {
             if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN • чат + голос)";
-            if (_usingIsoProxy) return "Онлайн (авто-прокси Discord • для UDP-голоса включите Smart VPN)";
-            if (_proxyActuallyUsed) return "Чат онлайн (DPI Bypass • для голоса включите Smart VPN)";
+            if (_usingZapret) return "Онлайн (Zapret DPI • чат + голос без VPN)";
+            if (_usingIsoProxy) return "Онлайн (авто-прокси Discord • для голоса включите Zapret или VPN)";
+            if (_proxyActuallyUsed) return "Чат онлайн (DPI Bypass • для голоса включите Zapret или VPN)";
             return "Онлайн";
         }
 
@@ -748,12 +766,13 @@ namespace DeskLite.Modules.Discord
                     return;
                 }
                 bool vpnUp = IsDeskLiteVpnReady();
-                bool needSwitch = (_proxyMode == 0 || _proxyMode == 1) && (vpnUp != _usingVpnTun);
+                bool zapUp = !vpnUp && IsZapretActive();
+                bool needSwitch = (_proxyMode == 0 || _proxyMode == 1) && (vpnUp != _usingVpnTun || zapUp != _usingZapret);
                 if (needSwitch)
                 {
                     RestartWebViewPreserveWindow(vpnUp
                         ? "Discord переключён на DeskLite VPN TUN (чат + голос)"
-                        : "Discord переключён на встроенный авто-прокси (без VPN)");
+                        : (zapUp ? "Discord переключён на Zapret DPI (чат + голос без VPN)" : "Discord переключён на встроенный авто-прокси"));
                 }
                 else
                 {
@@ -1040,7 +1059,8 @@ namespace DeskLite.Modules.Discord
                 return;
             }
             bool vpnUp = IsDeskLiteVpnReady();
-            if (vpnUp != _usingVpnTun)
+            bool zapUp = !vpnUp && IsZapretActive();
+            if (vpnUp != _usingVpnTun || zapUp != _usingZapret)
             {
                 _vpnMismatchTicks++;
                 if (_vpnMismatchTicks >= 2)

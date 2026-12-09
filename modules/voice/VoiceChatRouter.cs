@@ -327,6 +327,7 @@ namespace DeskLite
         private volatile bool _talkOverActive;
         private volatile bool _talkOverEnabled = true;
         private volatile bool _talkOverDuckHp = true;
+        private volatile bool _phoneNormalizeEnabled = true;
         private volatile bool _pttCurrentlyHeld;
         private volatile bool _btConnected;
         private volatile bool _btConnecting;
@@ -359,6 +360,7 @@ namespace DeskLite
         public bool IsTalkOverActive { get { return _talkOverActive; } }
         public bool TalkOverEnabled { get { return _talkOverEnabled; } set { _talkOverEnabled = value; if (!value) _talkOverActive = false; UpdateHooks(); } }
         public bool TalkOverDuckHeadphones { get { return _talkOverDuckHp; } set { _talkOverDuckHp = value; } }
+        public bool PhoneNormalizeEnabled { get { return _phoneNormalizeEnabled; } set { _phoneNormalizeEnabled = value; } }
         public bool IsBtConnected { get { return _btConnected; } }
         public bool IsBtConnecting { get { return _btConnecting; } }
         public bool IsCableInstalled { get { return _cableInstalled; } }
@@ -1122,6 +1124,7 @@ namespace DeskLite
                 float curPhoneGain = (float)Math.Pow(Math.Max(0f, Math.Min(1.5f, _s.VoicePhoneChatVol / 100.0f)), 2.0) * 0.50f;
                 float curMusicFade = 0f;
                 float curMicFade = 1f;
+                float phoneAgcGain = 1.0f;
                 int a2dpProbeCounter = 0;
 
                 while (!_stopRequested && !_restartAudio && _s.VoiceRouterEnabled && !_installingCable)
@@ -1133,12 +1136,13 @@ namespace DeskLite
                     // Drain Bluetooth phone capture (direct A2DP -> both chat & headphones; loopback -> chat only)
                     if (phoneCap != null)
                     {
-                        float btPk = DrainCapture(phoneCap, phoneRing, _usingDirectA2dp ? phoneHpRing : null, ref tmpCap);
+                        float btPk = DrainPhoneCapture(phoneCap, phoneRing, _usingDirectA2dp ? phoneHpRing : null, ref tmpCap, ref phoneAgcGain, _phoneNormalizeEnabled);
                         _btLiveLevel = _btLiveLevel * 0.65f + Math.Min(1.0f, btPk * 1.35f) * 0.35f;
                     }
                     else
                     {
                         _btLiveLevel = 0f;
+                        phoneAgcGain = 1.0f;
                     }
 
                     // Keep rings safely above 2x WASAPI packet size (never trim below 20ms, so no missing-sample crackle!)
@@ -1375,6 +1379,96 @@ namespace DeskLite
                         {
                             float av = Math.Abs(tmp[i]);
                             if (av > peak) peak = av;
+                        }
+                    }
+                    if (ringA != null) ringA.Write(tmp, samples);
+                    if (ringB != null) ringB.Write(tmp, samples);
+                }
+                cap.ReleaseBuffer(nRead);
+            }
+            return peak;
+        }
+
+        // Real-time RMS loudness normalizer (AGC + soft-knee limiter) for Bluetooth phone audio:
+        // Evens out loud mastered music (-7 LUFS, Yandex Music) and quiet speech/videos (-20 LUFS, YouTube)
+        // with a noise gate so pauses never pump background hiss and linear per-sample ramp for zero clicks.
+        private static float DrainPhoneCapture(
+            IAudioCaptureClient cap, FloatRing ringA, FloatRing ringB,
+            ref float[] tmp, ref float agcGain, bool normalizeEnabled)
+        {
+            float peak = 0f;
+            uint nextFrames;
+            while (cap.GetNextPacketSize(out nextFrames) == 0 && nextFrames > 0)
+            {
+                IntPtr pData;
+                uint nRead, flags;
+                ulong pos, qpc;
+                if (cap.GetBuffer(out pData, out nRead, out flags, out pos, out qpc) != 0) break;
+                int samples = (int)nRead * 2;
+                if (samples > 0)
+                {
+                    if (samples > tmp.Length) tmp = new float[samples];
+                    if ((flags & 2) != 0 || pData == IntPtr.Zero)
+                    {
+                        Array.Clear(tmp, 0, samples);
+                        agcGain += (1.0f - agcGain) * 0.005f;
+                    }
+                    else
+                    {
+                        Marshal.Copy(pData, tmp, 0, samples);
+
+                        if (normalizeEnabled)
+                        {
+                            double sumSq = 0.0;
+                            for (int i = 0; i < samples; i++)
+                            {
+                                float s = tmp[i];
+                                sumSq += s * s;
+                            }
+                            float rms = (float)Math.Sqrt(sumSq / samples);
+                            float prevGain = agcGain;
+                            float dtSec = (float)nRead / 48000.0f;
+
+                            if (rms < 0.008f)
+                            {
+                                // Silence / pause gate: gently drift toward unity instead of boosting noise floor
+                                float relax = 1.0f - (float)Math.Exp(-dtSec / 3.0f);
+                                agcGain += (1.0f - agcGain) * relax;
+                            }
+                            else
+                            {
+                                const float targetRms = 0.20f; // ~ -14 dBFS RMS
+                                float desired = targetRms / rms;
+                                if (desired < 0.45f) desired = 0.45f;      // -7 dB floor (tame brickwalled tracks)
+                                else if (desired > 3.2f) desired = 3.2f;   // +10 dB ceiling (lift quiet YouTube videos)
+
+                                // Fast attack (70ms) on loud bursts, smooth release (650ms) on quiet speech
+                                float tau = (desired < agcGain) ? 0.07f : 0.65f;
+                                float alpha = 1.0f - (float)Math.Exp(-dtSec / tau);
+                                agcGain += (desired - agcGain) * alpha;
+                            }
+
+                            float invN = 1.0f / samples;
+                            float deltaG = agcGain - prevGain;
+                            for (int i = 0; i < samples; i++)
+                            {
+                                float g = prevGain + deltaG * (i * invN);
+                                float v = tmp[i] * g;
+                                if (v > 0.78f || v < -0.78f)
+                                    v = (float)Math.Tanh(v * 1.12) * 0.95f;
+                                tmp[i] = v;
+                                float av = Math.Abs(v);
+                                if (av > peak) peak = av;
+                            }
+                        }
+                        else
+                        {
+                            agcGain = 1.0f;
+                            for (int i = 0; i < samples; i += 4)
+                            {
+                                float av = Math.Abs(tmp[i]);
+                                if (av > peak) peak = av;
+                            }
                         }
                     }
                     if (ringA != null) ringA.Write(tmp, samples);

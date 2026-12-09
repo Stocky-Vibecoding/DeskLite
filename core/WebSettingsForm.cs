@@ -327,7 +327,11 @@ namespace DeskLite
             if (IsDisposed || _web == null) return;
             string curSig = ComputeModulesTopologySignature();
             if (!string.Equals(curSig, _injectedSig, StringComparison.Ordinal))
+            {
+                if (!string.IsNullOrWhiteSpace(_activeTab))
+                    _pendingTab = _activeTab;
                 NavigateComposedHtml();
+            }
             else if (_webReady)
                 PushFullState();
         }

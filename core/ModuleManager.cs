@@ -290,6 +290,7 @@ namespace DeskLite
         public void LoadInstalledModules()
         {
             Directory.CreateDirectory(ModulesRootDir);
+            CleanupStaleLockedFiles();
             var dirs = Directory.GetDirectories(ModulesRootDir);
             Array.Sort(dirs, StringComparer.OrdinalIgnoreCase);
 
@@ -747,14 +748,18 @@ namespace DeskLite
                 Directory.CreateDirectory(targetDir);
 
                 // Copy files preserving user's existing config.json!
+                // If a native DLL (e.g. DeskLiteFrameGen.dll / DeskLiteFlyHigh.dll) is currently loaded in DeskLite.exe,
+                // NTFS allows renaming an in-use DLL to *.old_<ticks> before writing the updated file cleanly.
                 foreach (var srcFile in Directory.GetFiles(srcRoot, "*", SearchOption.AllDirectories))
                 {
                     string rel = srcFile.Substring(srcRoot.Length).TrimStart('\\', '/');
                     string dstFile = Path.Combine(targetDir, rel);
                     if (string.Equals(rel, "config.json", StringComparison.OrdinalIgnoreCase) && File.Exists(dstFile))
                         continue;
+                    if (string.Equals(rel, "module_config.json", StringComparison.OrdinalIgnoreCase) && File.Exists(dstFile))
+                        continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(dstFile));
-                    File.Copy(srcFile, dstFile, true);
+                    CopyFileReplaceLocked(srcFile, dstFile);
                 }
 
                 var installed = ReadModuleRecord(targetDir, Path.Combine(targetDir, "manifest.json"));
@@ -784,6 +789,37 @@ namespace DeskLite
             finally
             {
                 try { Directory.Delete(tmpExtract, true); } catch { }
+            }
+        }
+
+        private void CleanupStaleLockedFiles()
+        {
+            try
+            {
+                foreach (var old in Directory.GetFiles(ModulesRootDir, "*.old_*", SearchOption.AllDirectories))
+                {
+                    try { File.Delete(old); } catch { }
+                }
+            }
+            catch { }
+        }
+
+        private static void CopyFileReplaceLocked(string srcFile, string dstFile)
+        {
+            try
+            {
+                File.Copy(srcFile, dstFile, true);
+            }
+            catch (Exception ex)
+            {
+                if (!(ex is IOException) && !(ex is UnauthorizedAccessException))
+                    throw;
+
+                // NTFS allows renaming an in-use native DLL (e.g. DeskLiteFrameGen.dll / DeskLiteFlyHigh.dll)
+                // so the new binary can be placed immediately and the old file gets deleted on next launch.
+                string stale = dstFile + ".old_" + DateTime.UtcNow.Ticks;
+                File.Move(dstFile, stale);
+                File.Copy(srcFile, dstFile, true);
             }
         }
 

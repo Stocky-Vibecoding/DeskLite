@@ -1,7 +1,7 @@
 {
   "id": "discord",
   "name": "Discord",
-  "version": "2.2.5",
+  "version": "2.2.6",
   "minCoreVersion": "2.2.0",
   "tabOrder": 36,
   "hasTab": true,

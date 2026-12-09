@@ -1,7 +1,7 @@
 <div class="page-head">
   <div>
     <div class="page-title">VPN и сеть</div>
-    <div class="page-sub">Умная маршрутизация sing-box с обходом игр и автоподбором лучшего узла</div>
+    <div class="page-sub">Умная маршрутизация sing-box с обходом игр и опциональный Zapret DPI без VPN</div>
   </div>
 </div>
 
@@ -42,6 +42,52 @@
     <div class="row">
       <div class="row-info"><div class="row-label">Игры и лаунчеры напрямую (без VPN)</div><div class="row-desc">Нулевая прибавка к пингу в GTA 5, Steam и др.</div></div>
       <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swVpnGames"><span class="switch-track"></span></label></div>
+    </div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-head">
+    <div class="card-title"><svg viewBox="0 0 24 24"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>Zapret DPI — Discord и YouTube без VPN (опционально)</div>
+    <span class="mono-note" id="lblZapPill">ВЫКЛ</span>
+  </div>
+  <div class="card-body">
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label" id="lblZapTitle">Обход DPI (winws + WinDivert)</div>
+        <div class="row-desc" id="lblZapStatus">Выключен (драйвер не загружен). При включении работает голос и чат Discord без VPN; Smart VPN при этом ставится на паузу.</div>
+      </div>
+      <div class="row-ctrl">
+        <button class="btn btn-primary" id="btnZapToggle">Включить</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Стратегия обхода (пресет)</div>
+        <div class="row-desc">Если голос Discord или YouTube не пробивается у вашего провайдера — переключите на ALT 1 или ALT 2</div>
+      </div>
+      <div class="row-ctrl">
+        <select class="select" id="cmbZapPreset" style="min-width:210px">
+          <option value="0">Универсальный (Multisplit + UDP)</option>
+          <option value="1">ALT 1 (Multidisorder + badseq/md5)</option>
+          <option value="2">ALT 2 (Fakedsplit + autoTTL)</option>
+          <option value="3">Только Discord (чат + голос UDP)</option>
+        </select>
+      </div>
+    </div>
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Автозапуск Zapret при старте DeskLite</div>
+        <div class="row-desc">По умолчанию выключен. При выходе из DeskLite драйвер WinDivert всегда выгружается (безопасно для античитов)</div>
+      </div>
+      <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swZapAuto"><span class="switch-track"></span></label></div>
+    </div>
+    <div class="row" id="rowZapUninstall" style="display:none">
+      <div class="row-info">
+        <div class="row-label">Файлы Zapret (~3.3 МБ, bol-van)</div>
+        <div class="row-desc">Полностью удалить winws.exe и службу WinDivert с ПК</div>
+      </div>
+      <div class="row-ctrl"><button class="btn btn-danger" id="btnZapUninstall">Удалить</button></div>
     </div>
   </div>
 </div>
@@ -109,6 +155,11 @@
   $('swVpnAll').onchange = e => send('set', { key: 'VpnRouteAllTraffic', value: e.target.checked });
   $('swVpnGames').onchange = e => send('set', { key: 'VpnBypassGames', value: e.target.checked });
 
+  $('btnZapToggle').onclick = () => send('zapretToggle');
+  $('btnZapUninstall').onclick = () => send('zapretUninstall');
+  $('cmbZapPreset').onchange = e => send('set', { key: 'zapretPreset', value: parseInt(e.target.value, 10) });
+  $('swZapAuto').onchange = e => send('set', { key: 'zapretAutoStart', value: e.target.checked });
+
   function renderServers(d) {
     const q = ($('txtVpnSearch').value || '').trim().toLowerCase();
     const list = $('vpnServerList');
@@ -151,6 +202,18 @@
       $('swVpnAuto').checked = !!d.VpnAutoConnect;
       $('swVpnAll').checked = !!d.VpnRouteAllTraffic;
       $('swVpnGames').checked = !!d.VpnBypassGames;
+
+      // Zapret DPI card
+      $('lblZapPill').textContent = d.zapretBusy ? 'РАБОТА...' : (d.zapretRunning ? 'АКТИВЕН' : 'ВЫКЛ');
+      $('lblZapPill').style.color = d.zapretRunning ? 'var(--accent)' : 'var(--text-2)';
+      $('lblZapStatus').textContent = d.zapretStatus || '';
+      $('btnZapToggle').disabled = !!d.zapretBusy;
+      $('btnZapToggle').textContent = d.zapretRunning ? 'Выключить' : (d.zapretInstalled ? 'Включить' : 'Установить и включить');
+      $('cmbZapPreset').value = String(d.zapretPreset || 0);
+      $('swZapAuto').checked = !!d.zapretAutoStart;
+      $('rowZapUninstall').style.display = d.zapretInstalled ? 'flex' : 'none';
+      $('btnZapUninstall').disabled = !!d.zapretBusy;
+
       if ($('vpnServerModal').classList.contains('open')) renderServers(d);
     }
   });

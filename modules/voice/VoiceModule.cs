@@ -31,6 +31,7 @@ namespace DeskLite.Modules.Voice
             var cfg = _host.LoadModuleConfig(Id);
             if (cfg.ContainsKey("talkOverEnabled")) try { _voice.TalkOverEnabled = Convert.ToBoolean(cfg["talkOverEnabled"]); } catch { }
             if (cfg.ContainsKey("talkOverDuckHp")) try { _voice.TalkOverDuckHeadphones = Convert.ToBoolean(cfg["talkOverDuckHp"]); } catch { }
+            if (cfg.ContainsKey("phoneNormalize")) try { _voice.PhoneNormalizeEnabled = Convert.ToBoolean(cfg["phoneNormalize"]); } catch { }
             _voice.StateChanged += () =>
             {
                 _host.PushModuleState(Id, GetState());
@@ -93,6 +94,7 @@ namespace DeskLite.Modules.Voice
                 { "VoiceChatLimiter", _s.VoiceChatLimiter },
                 { "talkOverEnabled", _voice.TalkOverEnabled },
                 { "talkOverDuckHp", _voice.TalkOverDuckHeadphones },
+                { "phoneNormalize", _voice.PhoneNormalizeEnabled },
                 { "talkOverActive", _voice.IsTalkOverActive },
                 { "music", _voice.IsMusicModeActive },
                 { "btConnected", _voice.IsBtConnected },
@@ -200,12 +202,17 @@ namespace DeskLite.Modules.Voice
                             case "VoiceChatLimiter": _s.VoiceChatLimiter = Convert.ToBoolean(v); break;
                             case "talkOverEnabled":
                                 _voice.TalkOverEnabled = Convert.ToBoolean(v);
-                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones } });
+                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones }, { "phoneNormalize", _voice.PhoneNormalizeEnabled } });
                                 break;
                             case "talkOverDuckHp":
                                 _voice.TalkOverDuckHeadphones = Convert.ToBoolean(v);
-                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones } });
+                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones }, { "phoneNormalize", _voice.PhoneNormalizeEnabled } });
                                 break;
+                            case "phoneNormalize":
+                                _voice.PhoneNormalizeEnabled = Convert.ToBoolean(v);
+                                _host.SaveModuleConfig(Id, new Dictionary<string, object> { { "talkOverEnabled", _voice.TalkOverEnabled }, { "talkOverDuckHp", _voice.TalkOverDuckHeadphones }, { "phoneNormalize", _voice.PhoneNormalizeEnabled } });
+                                _host.PushModuleState(Id, GetState());
+                                return;
                         }
                         _s.Save();
                         _voice.OnSettingsChanged();
