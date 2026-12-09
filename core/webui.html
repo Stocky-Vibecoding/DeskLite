@@ -850,6 +850,149 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   padding: 10px 0; border-bottom: 1px solid rgba(255,255,255,0.045);
 }
 .src-row:last-child { border-bottom: none; }
+
+/* Decky-Style Module Storefront */
+.store-tabs {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px; border-radius: 11px; margin-bottom: 14px;
+  background: rgba(255,255,255,0.032); border: 1px solid var(--border);
+}
+.store-tab {
+  display: inline-flex; align-items: center; gap: 7px;
+  height: 32px; padding: 0 14px; border-radius: 8px; border: 1px solid transparent;
+  background: transparent; color: var(--text-2); font-size: 12.5px; font-weight: 600;
+  cursor: pointer; transition: all 0.15s;
+}
+.store-tab:hover { color: var(--text-1); background: rgba(255,255,255,0.04); }
+.store-tab.active {
+  background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.28);
+  color: var(--text-1);
+}
+.store-tab svg { width: 14px; height: 14px; stroke: currentColor; stroke-width: 1.9; fill: none; }
+.store-tab.active svg { color: var(--accent); }
+.store-tab-cnt {
+  font-family: var(--font-mono); font-size: 10px; font-weight: 700;
+  padding: 1px 6px; border-radius: 99px;
+  background: rgba(255,255,255,0.08); color: var(--text-2);
+}
+.store-tab.active .store-tab-cnt { background: rgba(var(--accent-rgb),0.22); color: var(--accent); }
+.store-tab-upd {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700;
+  padding: 1px 6px; border-radius: 99px;
+  background: rgba(251,191,36,0.2); color: #fcd34d; display: none;
+}
+.store-tab-upd.show { display: inline-block; }
+
+.store-pane { display: none; }
+.store-pane.active { display: block; animation: fadeSlide 0.16s ease-out; }
+
+.store-toolbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  margin-bottom: 14px; flex-wrap: wrap;
+}
+.store-search-wrap { position: relative; flex: 1; min-width: 200px; }
+.store-search-wrap svg {
+  position: absolute; left: 11px; top: 50%; transform: translateY(-50%);
+  width: 14px; height: 14px; stroke: var(--text-3); stroke-width: 2; fill: none; pointer-events: none;
+}
+.store-search {
+  width: 100%; height: 34px; padding: 0 12px 0 33px; border-radius: 9px;
+  background: var(--bg-card); border: 1px solid var(--border);
+  color: var(--text-1); font-size: 12.5px; outline: none; transition: border-color 0.14s;
+}
+.store-search:focus { border-color: rgba(var(--accent-rgb),0.5); }
+.store-filters { display: flex; align-items: center; gap: 5px; flex-wrap: wrap; }
+.store-chip {
+  height: 30px; padding: 0 11px; border-radius: 99px;
+  border: 1px solid var(--border); background: rgba(255,255,255,0.025);
+  color: var(--text-2); font-size: 11.5px; font-weight: 600; cursor: pointer; transition: all 0.14s;
+}
+.store-chip:hover { color: var(--text-1); border-color: var(--border-strong); }
+.store-chip.active {
+  background: var(--accent-dim); border-color: rgba(var(--accent-rgb),0.36); color: var(--accent);
+}
+
+.store-grid {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px;
+}
+@media (max-width: 680px) { .store-grid { grid-template-columns: 1fr; } }
+
+.scard {
+  display: flex; flex-direction: column; border-radius: 14px; overflow: hidden;
+  background: var(--bg-card); border: 1px solid var(--border);
+  box-shadow: var(--sheen);
+  transition: transform 0.16s ease, border-color 0.16s ease, box-shadow 0.16s ease;
+}
+.scard:hover {
+  transform: translateY(-2px);
+  border-color: rgba(var(--accent-rgb),0.32);
+  box-shadow: 0 12px 28px rgba(0,0,0,0.38), var(--sheen);
+}
+.scard-cover {
+  position: relative; height: 114px; overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
+  border-bottom: 1px solid rgba(255,255,255,0.06);
+}
+.scard-cover-grid {
+  position: absolute; inset: 0; opacity: 0.22; pointer-events: none;
+  background-image: radial-gradient(rgba(255,255,255,0.35) 1px, transparent 1px);
+  background-size: 16px 16px;
+}
+.scard-cover-glow {
+  position: absolute; width: 170px; height: 170px; border-radius: 50%;
+  filter: blur(36px); opacity: 0.36; pointer-events: none;
+}
+.scard-cover-wm {
+  position: absolute; right: -12px; bottom: -18px; width: 112px; height: 112px;
+  opacity: 0.11; pointer-events: none; transform: rotate(-10deg);
+}
+.scard-cover-wm svg { width: 100%; height: 100%; stroke: #fff; stroke-width: 1.3; fill: none; }
+.scard-cover img.scard-banner-img {
+  position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover;
+}
+.scard-icon-pill {
+  position: relative; z-index: 2;
+  width: 52px; height: 52px; border-radius: 15px;
+  background: rgba(11,14,20,0.58);
+  border: 1px solid rgba(255,255,255,0.18);
+  backdrop-filter: blur(8px);
+  display: flex; align-items: center; justify-content: center;
+  box-shadow: 0 8px 22px rgba(0,0,0,0.35);
+}
+.scard-icon-pill svg { width: 25px; height: 25px; stroke: #fff; stroke-width: 1.85; fill: none; }
+.scard-badges-tl {
+  position: absolute; top: 10px; left: 10px; z-index: 3; display: flex; gap: 5px;
+}
+.scard-badges-tr {
+  position: absolute; top: 10px; right: 10px; z-index: 3; display: flex; gap: 5px;
+}
+.scard-tag {
+  font-family: var(--font-mono); font-size: 9.5px; font-weight: 700; letter-spacing: 0.04em;
+  text-transform: uppercase; padding: 2px 7px; border-radius: 6px;
+  background: rgba(9,11,16,0.68); border: 1px solid rgba(255,255,255,0.14);
+  color: #e5eaf2; backdrop-filter: blur(6px);
+}
+.scard-tag.pro { background: rgba(251,191,36,0.22); border-color: rgba(251,191,36,0.45); color: #fde68a; }
+.scard-tag.priv { background: rgba(167,139,250,0.22); border-color: rgba(167,139,250,0.45); color: #ddd6fe; }
+.scard-tag.inst { background: rgba(var(--accent-rgb),0.2); border-color: rgba(var(--accent-rgb),0.45); color: var(--accent); }
+.scard-tag.upd { background: rgba(251,191,36,0.26); border-color: rgba(251,191,36,0.55); color: #fef08a; }
+
+.scard-body {
+  flex: 1; display: flex; flex-direction: column; padding: 13px 14px 12px; gap: 8px;
+}
+.scard-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.scard-name { font-size: 14px; font-weight: 650; color: var(--text-1); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.scard-desc {
+  font-size: 12px; color: var(--text-2); line-height: 1.45;
+  display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+  min-height: 52px;
+}
+.scard-foot {
+  margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.05);
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+}
+.scard-meta { font-family: var(--font-mono); font-size: 10.5px; color: var(--text-3); }
+.scard-btn { height: 29px; padding: 0 12px; font-size: 12px; font-weight: 600; border-radius: 8px; }
 /* Sleek Accent Light-Strip & Icon Glow for Active Modules (no red traffic-light dots) */
 .nav-item { position: relative; transition: background 0.16s, color 0.16s; }
 .nav-item.mod-live {
@@ -1392,12 +1535,12 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
 
       <!--__MODULE_PAGES__-->
 
-      <!-- ==================== TAB: MODULES ==================== -->
+      <!-- ==================== TAB: MODULES / STORE ==================== -->
       <section class="tab-page" id="page-modules">
         <div class="page-head">
           <div>
-            <div class="page-title">Модули и расширения</div>
-            <div class="page-sub">Устанавливайте только нужные модули из бесплатного каталога, подписки Pro, приватного репо или .zip</div>
+            <div class="page-title">Магазин модулей</div>
+            <div class="page-sub">Витрина расширений DeskLite (Free / Pro / Private) и управление установленными модулями</div>
           </div>
           <div style="display:flex;gap:8px">
             <button class="btn" id="btnModInstallZip">Установить .zip</button>
@@ -1406,7 +1549,7 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
         </div>
 
         <div class="banner-warn" id="modRestartBanner">
-          <span>Модули изменены. Перезапустите DeskLite, чтобы полностью освободить память отключённых DLL.</span>
+          <span>Модули изменены. Перезапустите DeskLite, чтобы применить обновлённые библиотеки.</span>
           <button class="btn btn-primary" id="btnModRestart">Перезапустить</button>
         </div>
 
@@ -1414,43 +1557,78 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
           <span id="lblModInstallStatus">Установка модуля...</span>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Установленные модули</div>
-            <button class="btn" id="btnModOpenDir" style="height:26px;font-size:11.5px">Папка modules</button>
+        <div class="store-tabs" id="modSubTabs">
+          <button class="store-tab active" data-subtab="store">
+            <svg viewBox="0 0 24 24"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+            <span>Витрина</span>
+            <span class="store-tab-cnt" id="cntStoreAvail">0</span>
+          </button>
+          <button class="store-tab" data-subtab="installed">
+            <svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>
+            <span>Установленные</span>
+            <span class="store-tab-cnt" id="cntStoreInst">0</span>
+            <span class="store-tab-upd" id="cntStoreUpd">0</span>
+          </button>
+          <button class="store-tab" data-subtab="sources">
+            <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
+            <span>Источники</span>
+            <span class="store-tab-cnt" id="cntStoreSrc">1</span>
+          </button>
+        </div>
+
+        <!-- SUBTAB 1: STOREFRONT (DECKY STYLE) -->
+        <div class="store-pane active" id="paneModStore">
+          <div class="store-toolbar">
+            <div class="store-search-wrap">
+              <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <input type="text" class="store-search" id="txtStoreSearch" placeholder="Поиск модулей по названию или описанию...">
+            </div>
+            <div class="store-filters" id="storeFilterBar">
+              <button class="store-chip active" data-filter="all">Все</button>
+              <button class="store-chip" data-filter="available">Не установленные</button>
+              <button class="store-chip" data-filter="updates">Обновления</button>
+              <button class="store-chip" data-filter="pro">Pro / Private</button>
+            </div>
           </div>
-          <div class="card-pad">
-            <div class="mod-list" id="modInstalledList"></div>
+          <div class="mod-err" id="lblCatalogErr" style="margin-bottom:10px;display:none"></div>
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+            <span class="mono-note" id="lblCatalogMeta">Загрузка витрины...</span>
+          </div>
+          <div class="store-grid" id="modCatalogList"></div>
+        </div>
+
+        <!-- SUBTAB 2: INSTALLED MODULES (COMPACT LIST) -->
+        <div class="store-pane" id="paneModInstalled">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><svg viewBox="0 0 24 24"><polyline points="20 6 9 17 4 12"/></svg>Установленные модули</div>
+              <button class="btn" id="btnModOpenDir" style="height:26px;font-size:11.5px">Папка modules</button>
+            </div>
+            <div class="card-pad">
+              <div class="mod-list" id="modInstalledList"></div>
+            </div>
           </div>
         </div>
 
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>Каталог модулей (Free / Pro / Private)</div>
-            <span class="mono-note" id="lblCatalogMeta">Загрузка...</span>
-          </div>
-          <div class="card-pad">
-            <div class="mod-err" id="lblCatalogErr" style="margin-bottom:8px;display:none"></div>
-            <div class="mod-list" id="modCatalogList"></div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-head">
-            <div class="card-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Источники модулей (sources.json)</div>
-          </div>
-          <div class="card-body">
-            <div id="modSourcesList"></div>
-            <div class="row" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 0">
-              <div class="row-label">Подключить источник (Pro-подписка / Приватный GitHub / Worker)</div>
-              <div class="row-desc">Укажите <code>Owner/Repo</code> (например <code>Stocky-Vibecoding/DeskLite-Pro</code> или <code>DeskLite-Private</code>) или URL <code>registry.json</code> + ключ доступа</div>
-              <div class="grid-2">
-                <input type="text" class="input input-full" id="txtSrcName" placeholder="Название (напр. Pro / Приватный)">
-                <input type="text" class="input input-full" id="txtSrcUrl" placeholder="Owner/Repo или https://.../registry.json">
-              </div>
-              <div style="display:flex;gap:8px">
-                <input type="password" class="input input-full" id="txtSrcToken" placeholder="Токен / ключ подписки (необязательно для публичных)">
-                <button class="btn btn-primary" id="btnAddSource">Добавить</button>
+        <!-- SUBTAB 3: SOURCES -->
+        <div class="store-pane" id="paneModSources">
+          <div class="card">
+            <div class="card-head">
+              <div class="card-title"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>Источники модулей (sources.json)</div>
+            </div>
+            <div class="card-body">
+              <div id="modSourcesList"></div>
+              <div class="row" style="flex-direction:column;align-items:stretch;gap:8px;padding:12px 0">
+                <div class="row-label">Подключить источник (Pro-подписка / Приватный GitHub / Worker)</div>
+                <div class="row-desc">Укажите <code>Owner/Repo</code> (например <code>Stocky-Vibecoding/DeskLite-Pro</code> или <code>DeskLite-Private</code>) или URL <code>registry.json</code> + ключ доступа</div>
+                <div class="grid-2">
+                  <input type="text" class="input input-full" id="txtSrcName" placeholder="Название (напр. Pro / Приватный)">
+                  <input type="text" class="input input-full" id="txtSrcUrl" placeholder="Owner/Repo или https://.../registry.json">
+                </div>
+                <div style="display:flex;gap:8px">
+                  <input type="password" class="input input-full" id="txtSrcToken" placeholder="Токен / ключ подписки (необязательно для публичных)">
+                  <button class="btn btn-primary" id="btnAddSource">Добавить</button>
+                </div>
               </div>
             </div>
           </div>
@@ -1963,6 +2141,52 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     $('txtSrcToken').value = '';
   };
 
+  let lastModsData = null;
+  let modSubTab = 'store';
+  let storeFilter = 'all';
+
+  function setModSubTab(tab) {
+    modSubTab = tab;
+    document.querySelectorAll('#modSubTabs .store-tab').forEach(b => b.classList.toggle('active', b.dataset.subtab === tab));
+    $('paneModStore').classList.toggle('active', tab === 'store');
+    $('paneModInstalled').classList.toggle('active', tab === 'installed');
+    $('paneModSources').classList.toggle('active', tab === 'sources');
+  }
+  document.querySelectorAll('#modSubTabs .store-tab').forEach(b => {
+    b.onclick = () => setModSubTab(b.dataset.subtab);
+  });
+  document.querySelectorAll('#storeFilterBar .store-chip').forEach(ch => {
+    ch.onclick = () => {
+      storeFilter = ch.dataset.filter || 'all';
+      document.querySelectorAll('#storeFilterBar .store-chip').forEach(x => x.classList.toggle('active', x === ch));
+      if (lastModsData) renderModulesTab(lastModsData);
+    };
+  });
+  $('txtStoreSearch').oninput = () => { if (lastModsData) renderModulesTab(lastModsData); };
+
+  const STORE_THEMES = {
+    discord:      { g1: '#232856', g2: '#13162b', glow: '#5865f2', cat: 'ОБЩЕНИЕ' },
+    fluxer:       { g1: '#1a2d4c', g2: '#101829', glow: '#38bdf8', cat: 'ОБЩЕНИЕ' },
+    vpn:          { g1: '#0f3632', g2: '#0d1b22', glow: '#34d399', cat: 'СЕТЬ И DPI' },
+    'wifi-guard': { g1: '#123146', g2: '#0d1824', glow: '#22d3ee', cat: 'СЕТЬ' },
+    lsfg:         { g1: '#2d2d12', g2: '#141914', glow: '#a3e635', cat: 'FPS / GPU' },
+    framegen:     { g1: '#3d280d', g2: '#1a1410', glow: '#fbbf24', cat: 'PRO • GPU' },
+    voice:        { g1: '#3e182d', g2: '#1a111a', glow: '#fb7185', cat: 'АУДИО' },
+    style:        { g1: '#271e4b', g2: '#131325', glow: '#a78bfa', cat: 'РАБОЧИЙ СТОЛ' },
+    android14:    { g1: '#17371d', g2: '#0f1c14', glow: '#4ade80', cat: 'ANDROID' },
+    'aio-screen': { g1: '#123348', g2: '#0c1824', glow: '#38bdf8', cat: 'ЖЕЛЕЗО' },
+    'mcp-hub':    { g1: '#2c1b47', g2: '#141122', glow: '#c084fc', cat: 'ИИ / МОСТ' }
+  };
+
+  function getStoreTheme(id, ch) {
+    const k = (id || '').toLowerCase();
+    if (STORE_THEMES[k]) return STORE_THEMES[k];
+    const c = (ch || '').toLowerCase();
+    if (c === 'pro' || c === 'boosty') return { g1: '#3b2810', g2: '#171410', glow: '#fbbf24', cat: 'PRO' };
+    if (c === 'private') return { g1: '#2a1d45', g2: '#13111f', glow: '#a78bfa', cat: 'PRIVATE' };
+    return { g1: '#192a22', g2: '#101618', glow: '#76e05c', cat: 'МОДУЛЬ' };
+  }
+
   function channelBadgeClass(ch) {
     const c = (ch || '').toLowerCase();
     if (c === 'pro' || c === 'boosty') return ' pro';
@@ -1971,30 +2195,46 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   }
 
   function renderModulesTab(mods) {
+    lastModsData = mods;
     const installed = mods.installed || [];
     const catalog = mods.catalog || [];
     const sources = mods.sources || [];
 
+    const instById = {};
+    installed.forEach(x => { instById[x.id] = x; });
+    const catById = {};
+    catalog.forEach(c => { catById[c.id] = c; });
+
+    let updatesCount = 0;
+    installed.forEach(m => {
+      const cat = catById[m.id];
+      if (cat && cmpVer(cat.version, m.version) > 0) updatesCount++;
+    });
+
     $('badgeModCount').textContent = String(installed.filter(x => x.loaded).length);
     $('ovModCountTag').textContent = installed.filter(x => x.loaded).length + ' мод.';
+    $('cntStoreAvail').textContent = String(catalog.length);
+    $('cntStoreInst').textContent = String(installed.length);
+    $('cntStoreSrc').textContent = String(sources.length);
+    $('cntStoreUpd').textContent = '+' + updatesCount;
+    $('cntStoreUpd').classList.toggle('show', updatesCount > 0);
+
     $('modRestartBanner').classList.toggle('show', !!mods.restartRequired);
     $('modInstallBanner').classList.toggle('show', !!mods.installing);
     if (mods.installing) $('lblModInstallStatus').textContent = mods.installStatus || 'Установка модуля...';
     $('btnModRefresh').disabled = !!mods.refreshing;
     $('btnModRefresh').textContent = mods.refreshing ? 'Обновление...' : 'Обновить каталог';
-    $('lblCatalogMeta').textContent = 'Доступно: ' + catalog.length + ' • Источников: ' + sources.length;
+    $('lblCatalogMeta').textContent = 'В витрине: ' + catalog.length + ' • Установлено: ' + installed.length + (updatesCount ? (' • Обновлений: ' + updatesCount) : '');
 
     const errEl = $('lblCatalogErr');
     if (mods.catalogError) { errEl.style.display = 'block'; errEl.textContent = mods.catalogError; }
     else { errEl.style.display = 'none'; }
 
-    const catById = {};
-    catalog.forEach(c => { catById[c.id] = c; });
-
+    // 1) Compact Installed List (unchanged clean UX)
     const instHost = $('modInstalledList');
     instHost.innerHTML = '';
     if (!installed.length) {
-      instHost.innerHTML = '<div class="empty-box">Модули ещё не установлены. Выберите нужные ниже в каталоге или установите из .zip.</div>';
+      instHost.innerHTML = '<div class="empty-box">Модули ещё не установлены. Откройте вкладку «Витрина» или установите .zip.</div>';
     } else {
       installed.forEach(m => {
         const cat = catById[m.id];
@@ -2028,38 +2268,96 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
       });
     }
 
-    const instIds = new Set(installed.map(x => x.id));
-    const avail = catalog.filter(c => !instIds.has(c.id));
+    // 2) Decky-Style Storefront Grid
+    const q = ($('txtStoreSearch').value || '').trim().toLowerCase();
+    let list = catalog.slice();
+    if (storeFilter === 'available') list = list.filter(c => !instById[c.id]);
+    else if (storeFilter === 'updates') list = list.filter(c => instById[c.id] && cmpVer(c.version, instById[c.id].version) > 0);
+    else if (storeFilter === 'pro') list = list.filter(c => { const ch = (c.channel || '').toLowerCase(); return ch === 'pro' || ch === 'private' || ch === 'boosty'; });
+    if (q) {
+      list = list.filter(c =>
+        (c.name || '').toLowerCase().includes(q) ||
+        (c.description || '').toLowerCase().includes(q) ||
+        (c.id || '').toLowerCase().includes(q)
+      );
+    }
+    // Sort: updates first, then not-installed, then installed
+    list.sort((a, b) => {
+      const ia = instById[a.id], ib = instById[b.id];
+      const ra = ia ? (cmpVer(a.version, ia.version) > 0 ? 0 : 2) : 1;
+      const rb = ib ? (cmpVer(b.version, ib.version) > 0 ? 0 : 2) : 1;
+      return ra !== rb ? (ra - rb) : (a.name || '').localeCompare(b.name || '');
+    });
+
     const catHost = $('modCatalogList');
     catHost.innerHTML = '';
-    if (!avail.length) {
-      catHost.innerHTML = '<div class="empty-box">' + (catalog.length ? 'Все модули из подключённых источников уже установлены.' : 'Каталог пуст или ещё загружается.') + '</div>';
+    if (!list.length) {
+      const msg = !catalog.length
+        ? 'Каталог пуст или ещё загружается — нажмите «Обновить каталог».'
+        : (storeFilter === 'available' ? 'Все модули из витрины уже установлены.' : (storeFilter === 'updates' ? 'Все установленные модули актуальны.' : 'Ничего не найдено по вашему фильтру.'));
+      catHost.innerHTML = '<div class="empty-box" style="grid-column:1/-1">' + msg + '</div>';
     } else {
-      avail.forEach(c => {
-        const card = document.createElement('div');
-        card.className = 'mod-card';
+      list.forEach(c => {
+        const inst = instById[c.id];
+        const hasUpdate = !!(inst && cmpVer(c.version, inst.version) > 0);
+        const th = getStoreTheme(c.id, c.channel);
         const sz = formatBytes(c.sizeBytes);
+        const chCls = channelBadgeClass(c.channel);
+        const icoSvg = c.icon || '<circle cx="12" cy="12" r="9"/>';
+
+        const card = document.createElement('div');
+        card.className = 'scard';
         card.innerHTML =
-          '<div class="mod-left">' +
-            '<div class="mod-ico"><svg viewBox="0 0 24 24">' + (c.icon || '<circle cx="12" cy="12" r="9"/>') + '</svg></div>' +
-            '<div class="mod-info">' +
-              '<div class="mod-title-row"><span class="mod-name"></span><span class="mod-ver"></span><span class="mod-ch' + channelBadgeClass(c.channel) + '"></span></div>' +
-              '<div class="mod-desc"></div>' +
+          '<div class="scard-cover" style="background:linear-gradient(135deg,' + th.g1 + ' 0%,' + th.g2 + ' 100%)">' +
+            '<div class="scard-cover-grid"></div>' +
+            '<div class="scard-cover-glow" style="background:' + th.glow + '"></div>' +
+            '<div class="scard-cover-wm"><svg viewBox="0 0 24 24">' + icoSvg + '</svg></div>' +
+            '<div class="scard-badges-tl"><span class="scard-tag">' + th.cat + '</span></div>' +
+            '<div class="scard-badges-tr">' +
+              (hasUpdate ? '<span class="scard-tag upd">ОБНОВЛЕНИЕ</span>' : (inst ? '<span class="scard-tag inst">УСТАНОВЛЕН</span>' : '')) +
+              '<span class="scard-tag' + chCls + '"></span>' +
             '</div>' +
+            '<div class="scard-icon-pill" style="border-color:' + th.glow + '55"><svg viewBox="0 0 24 24" style="stroke:' + th.glow + '">' + icoSvg + '</svg></div>' +
           '</div>' +
-          '<div class="mod-actions">' +
-            (sz ? ('<span class="mono-note">' + sz + '</span>') : '') +
-            '<button class="btn btn-primary" data-inst="1"' + (mods.installing ? ' disabled' : '') + '>Установить</button>' +
+          '<div class="scard-body">' +
+            '<div class="scard-head">' +
+              '<div class="scard-name"></div>' +
+              '<span class="mod-ver"></span>' +
+            '</div>' +
+            '<div class="scard-desc"></div>' +
+            '<div class="scard-foot">' +
+              '<span class="scard-meta"></span>' +
+              (hasUpdate
+                ? '<button class="btn btn-primary scard-btn" data-inst="1"' + (mods.installing ? ' disabled' : '') + '>Обновить</button>'
+                : (inst
+                    ? '<button class="btn scard-btn" data-open="1">Открыть</button>'
+                    : '<button class="btn btn-primary scard-btn" data-inst="1"' + (mods.installing ? ' disabled' : '') + '>Установить</button>')) +
+            '</div>' +
           '</div>';
-        card.querySelector('.mod-name').textContent = c.name;
-        card.querySelector('.mod-ver').textContent = 'v' + c.version;
-        card.querySelector('.mod-ch').textContent = c.channel || c.sourceName;
-        card.querySelector('.mod-desc').textContent = c.description || '';
-        card.querySelector('[data-inst]').onclick = () => send({ cmd: 'modInstall', id: c.id });
+
+        card.querySelector('.scard-badges-tr .scard-tag:last-child').textContent = (c.channel || c.sourceName || 'free').toUpperCase();
+        card.querySelector('.scard-name').textContent = c.name;
+        card.querySelector('.mod-ver').textContent = hasUpdate ? ('v' + inst.version + ' → v' + c.version) : ('v' + c.version);
+        card.querySelector('.scard-desc').textContent = c.description || '';
+        card.querySelector('.scard-meta').textContent = [sz, c.sourceName].filter(Boolean).join(' • ');
+
+        const instBtn = card.querySelector('[data-inst]');
+        if (instBtn) instBtn.onclick = () => send({ cmd: 'modInstall', id: c.id });
+        const openBtn = card.querySelector('[data-open]');
+        if (openBtn) {
+          const hasTab = !!document.getElementById('page-mod-' + c.id);
+          if (!hasTab) {
+            openBtn.textContent = 'Настроить';
+            openBtn.onclick = () => setModSubTab('installed');
+          } else {
+            openBtn.onclick = () => window.__selectTab && window.__selectTab('mod-' + c.id);
+          }
+        }
         catHost.appendChild(card);
       });
     }
 
+    // 3) Sources list
     const srcHost = $('modSourcesList');
     srcHost.innerHTML = '';
     sources.forEach(src => {
