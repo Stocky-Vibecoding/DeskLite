@@ -128,8 +128,11 @@ namespace DeskLite.Modules.Discord
         private Panel _popBody;
         private Icon _appIcon;
         private LocalDpiBypassProxy _dpiProxy;
+        private IsolatedVpnProxy _isoProxy;
         private bool _usingVpnTun;
+        private bool _usingIsoProxy;
         private int _vpnMismatchTicks;
+        private DateTime _lastAutoSwitchUtc = DateTime.MinValue;
         private int _crashCount;
         private DateTime _crashWindowStart = DateTime.MinValue;
 
@@ -236,6 +239,14 @@ namespace DeskLite.Modules.Discord
             return false;
         }
 
+        private bool IsDeskLiteVpnReady()
+        {
+            object shared = _host != null ? _host.GetSharedData("vpn.connected") : null;
+            if (shared is bool)
+                return (bool)shared && IsLocalProxyPortOpen(10808);
+            return IsLocalProxyPortOpen(10808);
+        }
+
         private string StartDpiBypass()
         {
             if (_dpiProxy == null) _dpiProxy = new LocalDpiBypassProxy();
@@ -251,23 +262,33 @@ namespace DeskLite.Modules.Discord
         private string ResolveProxyArg()
         {
             _usingVpnTun = false;
-            bool vpnUp = IsLocalProxyPortOpen(10808);
+            _usingIsoProxy = false;
+            bool vpnUp = IsDeskLiteVpnReady();
 
-            // CRITICAL for Discord Voice (WebRTC UDP):
-            // When DeskLite VPN (sing-box TUN) is active, msedgewebview2.exe traffic (TCP + UDP voice)
-            // routes directly through desklite-tun with the SAME VPN exit IP -> ZERO "No Route / Нет маршрута"!
-            // Routing TCP via DeskLite.exe's local HTTP proxy while VPN is on would bypass VPN (DeskLite.exe is direct)
-            // and cause TCP/UDP IP mismatch on Discord Voice servers.
+            // CRITICAL for Discord Voice (WebRTC UDP + Voice WSS):
+            // 1) When DeskLite Smart VPN (sing-box TUN) is active, stop isolated proxy and let msedgewebview2.exe
+            //    route BOTH TCP (chat + Voice WSS) and WebRTC UDP through desklite-tun -> zero IP mismatch!
             if ((_proxyMode == 0 || _proxyMode == 1) && vpnUp)
             {
+                try { if (_isoProxy != null) _isoProxy.Stop(); } catch { }
                 _usingVpnTun = true;
                 _proxyActuallyUsed = true;
                 return ""; // Direct into sing-box TUN (TCP + WebRTC UDP)
             }
+            // 2) When Smart VPN is OFF, prefer isolated no-TUN sing-box micro-proxy (handles TSPU blocks on
+            //    discord.com / gateway.discord.gg / *.discord.media with 0 impact on game ping), fallback to DPI Bypass.
             if (_proxyMode == 0 || _proxyMode == 1)
             {
+                if (_isoProxy == null) _isoProxy = new IsolatedVpnProxy(_host.DataDir);
+                if (_isoProxy.EnsureStarted())
+                {
+                    _usingIsoProxy = true;
+                    _proxyActuallyUsed = true;
+                    return _isoProxy.ProxyUrl;
+                }
                 return StartDpiBypass();
             }
+            try { if (_isoProxy != null) _isoProxy.Stop(); } catch { }
             if (_proxyMode == 2 && !string.IsNullOrWhiteSpace(_customProxy))
             {
                 _proxyActuallyUsed = true;
@@ -323,6 +344,7 @@ namespace DeskLite.Modules.Discord
         private string GetOnlineStatusText()
         {
             if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN • чат + голос)";
+            if (_usingIsoProxy) return "Онлайн (авто-прокси Discord • для UDP-голоса включите Smart VPN)";
             if (_proxyActuallyUsed) return "Чат онлайн (DPI Bypass • для голоса включите Smart VPN)";
             return "Онлайн";
         }
@@ -331,7 +353,7 @@ namespace DeskLite.Modules.Discord
         {
             if (_initialized || _initializing) { UpdatePlacement(); return; }
             _initializing = true;
-            _statusText = "Запуск Discord...";
+            _statusText = "Подбор маршрута и запуск Discord...";
             PushState();
 
             try
@@ -339,6 +361,9 @@ namespace DeskLite.Modules.Discord
                 WebViewBootstrap.EnsureNativeLoader();
                 string dataDir = Path.Combine(_host.DataDir, "webview_discord");
                 Directory.CreateDirectory(dataDir);
+
+                // Resolve proxy OFF the UI thread so IsolatedVpnProxy warmup never blocks UI or hooks
+                string proxy = await System.Threading.Tasks.Task.Run(() => ResolveProxyArg());
 
                 // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + keep WebSocket/WebRTC alive when minimized to tray
                 var argSb = new StringBuilder(
@@ -359,7 +384,6 @@ namespace DeskLite.Modules.Discord
                     "--no-first-run " +
                     "--disable-gpu-shader-disk-cache " +
                     "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
-                string proxy = ResolveProxyArg();
                 if (!string.IsNullOrEmpty(proxy))
                     argSb.Append(" --proxy-server=\"").Append(proxy).Append("\"");
 
@@ -723,13 +747,13 @@ namespace DeskLite.Modules.Discord
                     EnsureWebViewStartedAsync();
                     return;
                 }
-                bool vpnUp = IsLocalProxyPortOpen(10808);
+                bool vpnUp = IsDeskLiteVpnReady();
                 bool needSwitch = (_proxyMode == 0 || _proxyMode == 1) && (vpnUp != _usingVpnTun);
                 if (needSwitch)
                 {
                     RestartWebViewPreserveWindow(vpnUp
-                        ? "Discord переключён на DeskLite VPN TUN (голос + чат)"
-                        : "Discord переключён на встроенный DPI Bypass");
+                        ? "Discord переключён на DeskLite VPN TUN (чат + голос)"
+                        : "Discord переключён на встроенный авто-прокси (без VPN)");
                 }
                 else
                 {
@@ -807,9 +831,11 @@ namespace DeskLite.Modules.Discord
                 _initialized = false;
                 _initializing = false;
                 _usingVpnTun = false;
+                _usingIsoProxy = false;
                 _proxyActuallyUsed = false;
                 _vpnMismatchTicks = 0;
                 try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+                try { if (_isoProxy != null) { _isoProxy.Dispose(); _isoProxy = null; } } catch { }
                 _statusText = "Выгружен (0 МБ ОЗУ)";
                 PushState();
                 _host.RequestTrayRefresh();
@@ -1002,19 +1028,25 @@ namespace DeskLite.Modules.Discord
         public void OnTelemetryTick(TelemetrySnapshot stats)
         {
             // Auto-switch Discord WebView2 transport when DeskLite VPN turns ON/OFF so TCP and WebRTC UDP
-            // ALWAYS share the same exit IP (eliminates "Проверка маршрута" after enabling VPN!).
+            // ALWAYS share the same exit IP (eliminates "Проверка маршрута" / "Аутентификация" after enabling VPN!).
             if (!_initialized || _initializing || (_proxyMode != 0 && _proxyMode != 1))
             {
                 _vpnMismatchTicks = 0;
                 return;
             }
-            bool vpnUp = (_host.GetSharedData("vpn.connected") is bool) && (bool)_host.GetSharedData("vpn.connected");
+            if ((DateTime.UtcNow - _lastAutoSwitchUtc).TotalSeconds < 15)
+            {
+                _vpnMismatchTicks = 0;
+                return;
+            }
+            bool vpnUp = IsDeskLiteVpnReady();
             if (vpnUp != _usingVpnTun)
             {
                 _vpnMismatchTicks++;
                 if (_vpnMismatchTicks >= 2)
                 {
                     _vpnMismatchTicks = 0;
+                    _lastAutoSwitchUtc = DateTime.UtcNow;
                     ReloadOrSwitchTransport();
                 }
             }
@@ -1071,6 +1103,7 @@ namespace DeskLite.Modules.Discord
         public void Dispose()
         {
             try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+            try { if (_isoProxy != null) { _isoProxy.Dispose(); _isoProxy = null; } } catch { }
             _host.RunOnUiThread(() =>
             {
                 try { if (_voiceLayer != null) { _voiceLayer.Dispose(); _voiceLayer = null; } } catch { }

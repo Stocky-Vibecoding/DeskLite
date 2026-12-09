@@ -638,7 +638,19 @@ namespace DeskLite
                         RaiseModulesChanged();
                         string actual = ComputeSha256Hex(tmpZip);
                         if (!string.Equals(actual, entry.Sha256.Trim(), StringComparison.OrdinalIgnoreCase))
-                            throw new Exception("Контрольная сумма SHA-256 не совпала!");
+                        {
+                            // Auto-recheck fresh registry once in case GitHub Release updated faster than CDN/cached catalog
+                            string freshSha = TryFetchFreshModuleSha256(source, entry.Id);
+                            if (!string.IsNullOrWhiteSpace(freshSha) &&
+                                string.Equals(actual, freshSha.Trim(), StringComparison.OrdinalIgnoreCase))
+                            {
+                                entry.Sha256 = freshSha.Trim();
+                            }
+                            else
+                            {
+                                throw new Exception("Контрольная сумма SHA-256 не совпала! Нажмите «Обновить каталог» и повторите.");
+                            }
+                        }
                     }
 
                     _installStatus = "Установка " + entry.Name + "...";
@@ -777,16 +789,48 @@ namespace DeskLite
 
         // ==================== HTTP HELPERS (PUBLIC + PRIVATE GITHUB + BOOSTY BEARER) ====================
 
+        private string TryFetchFreshModuleSha256(ModuleSourceConfig source, string moduleId)
+        {
+            if (source == null || string.IsNullOrWhiteSpace(source.RegistryUrl)) return null;
+            try
+            {
+                string text = HttpDownloadText(source.RegistryUrl, source.Token, true);
+                if (string.IsNullOrWhiteSpace(text)) return null;
+                var root = _json.Deserialize<Dictionary<string, object>>(text);
+                if (root == null || !root.ContainsKey("modules")) return null;
+                var items = root["modules"] as System.Collections.IEnumerable;
+                if (items == null) return null;
+                foreach (var o in items)
+                {
+                    var d = o as Dictionary<string, object>;
+                    if (d == null) continue;
+                    string id = SanitizeId(GetStr(d, "id", ""));
+                    if (string.Equals(id, moduleId, StringComparison.OrdinalIgnoreCase))
+                        return GetStr(d, "sha256", "");
+                }
+            }
+            catch { }
+            return null;
+        }
+
         private static string HttpDownloadText(string url, string token, bool isGithubRaw)
         {
-            var req = (HttpWebRequest)WebRequest.Create(url);
+            string reqUrl = url;
+            // Bust Fastly/WinINet cache on raw.githubusercontent.com so fresh registry.json is always fetched immediately after CI
+            if (isGithubRaw && reqUrl.IndexOf("raw.githubusercontent.com", StringComparison.OrdinalIgnoreCase) >= 0)
+            {
+                reqUrl += (reqUrl.IndexOf('?') >= 0 ? "&" : "?") + "_ts=" + DateTime.UtcNow.Ticks;
+            }
+            var req = (HttpWebRequest)WebRequest.Create(reqUrl);
             req.Method = "GET";
             req.Timeout = 15000;
             req.ReadWriteTimeout = 15000;
             req.UserAgent = "DeskLite/" + CORE_VERSION;
+            req.CachePolicy = new System.Net.Cache.RequestCachePolicy(System.Net.Cache.RequestCacheLevel.NoCacheNoStore);
+            req.Headers["Cache-Control"] = "no-cache, no-store";
             if (!string.IsNullOrWhiteSpace(token))
                 req.Headers["Authorization"] = "Bearer " + token.Trim();
-            if (isGithubRaw && url.IndexOf("api.github.com", StringComparison.OrdinalIgnoreCase) >= 0)
+            if (isGithubRaw && reqUrl.IndexOf("api.github.com", StringComparison.OrdinalIgnoreCase) >= 0)
                 req.Accept = "application/vnd.github.raw+json";
 
             using (var resp = (HttpWebResponse)req.GetResponse())
