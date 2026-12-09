@@ -99,44 +99,202 @@ namespace DeskLite
 
     public class M3MenuColorTable : ProfessionalColorTable
     {
-        public override Color MenuBorder { get { return M3.BorderLight; } }
+        private readonly Color _bg;
+        private readonly Color _border;
+        private readonly Color _hover;
+        private readonly Color _sep;
+
+        public M3MenuColorTable()
+            : this(Color.FromArgb(17, 20, 26), Color.FromArgb(38, 44, 56), Color.FromArgb(30, 36, 48), Color.FromArgb(32, 37, 48)) { }
+
+        public M3MenuColorTable(Color bg, Color border, Color hover, Color sep)
+        {
+            _bg = bg;
+            _border = border;
+            _hover = hover;
+            _sep = sep;
+        }
+
+        public override Color MenuBorder { get { return _border; } }
         public override Color MenuItemBorder { get { return Color.Transparent; } }
-        public override Color MenuItemSelected { get { return M3.PrimaryContainer; } }
-        public override Color ToolStripDropDownBackground { get { return M3.CardElevated; } }
-        public override Color ImageMarginGradientBegin { get { return M3.CardElevated; } }
-        public override Color ImageMarginGradientMiddle { get { return M3.CardElevated; } }
-        public override Color ImageMarginGradientEnd { get { return M3.CardElevated; } }
-        public override Color SeparatorDark { get { return M3.Border; } }
-        public override Color SeparatorLight { get { return M3.Border; } }
-        public override Color CheckBackground { get { return M3.PrimaryContainer; } }
-        public override Color CheckSelectedBackground { get { return M3.PrimaryContainer; } }
+        public override Color MenuItemSelected { get { return _hover; } }
+        public override Color ToolStripDropDownBackground { get { return _bg; } }
+        public override Color ImageMarginGradientBegin { get { return _bg; } }
+        public override Color ImageMarginGradientMiddle { get { return _bg; } }
+        public override Color ImageMarginGradientEnd { get { return _bg; } }
+        public override Color SeparatorDark { get { return _sep; } }
+        public override Color SeparatorLight { get { return Color.Transparent; } }
+        public override Color CheckBackground { get { return Color.Transparent; } }
+        public override Color CheckSelectedBackground { get { return Color.Transparent; } }
     }
 
     public class M3MenuRenderer : ToolStripProfessionalRenderer
     {
-        public M3MenuRenderer() : base(new M3MenuColorTable())
+        private readonly Color _bg;
+        private readonly Color _border;
+        private readonly Color _hover;
+        private readonly Color _sep;
+        private readonly Color _accent;
+        private readonly Color _textPrimary;
+        private readonly Color _textMuted;
+
+        public Color SurfaceBg { get { return _bg; } }
+        public Color BorderCol { get { return _border; } }
+
+        public M3MenuRenderer() : this(0, M3.Primary) { }
+
+        public M3MenuRenderer(int surfaceTheme, Color accent)
+            : base(BuildColorTable(surfaceTheme))
         {
             RoundedEdges = false;
+            _accent = accent.IsEmpty ? Color.FromArgb(118, 224, 92) : accent;
+            _textPrimary = Color.FromArgb(236, 240, 248);
+            _textMuted = Color.FromArgb(124, 136, 156);
+            ResolvePalette(surfaceTheme, out _bg, out _border, out _hover, out _sep);
+        }
+
+        public static Color ParseHexAccent(string hex, Color fallback)
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(hex))
+                    return ColorTranslator.FromHtml(hex.Trim());
+            }
+            catch { }
+            return fallback;
+        }
+
+        private static void ResolvePalette(int theme, out Color bg, out Color border, out Color hover, out Color sep)
+        {
+            if (theme == 1) // OLED Black
+            {
+                bg = Color.FromArgb(10, 12, 16);
+                border = Color.FromArgb(30, 34, 42);
+                hover = Color.FromArgb(22, 26, 34);
+                sep = Color.FromArgb(24, 28, 36);
+            }
+            else if (theme == 2) // Cold Slate
+            {
+                bg = Color.FromArgb(17, 25, 38);
+                border = Color.FromArgb(36, 50, 72);
+                hover = Color.FromArgb(27, 39, 58);
+                sep = Color.FromArgb(31, 44, 65);
+            }
+            else // Graphite (default)
+            {
+                bg = Color.FromArgb(17, 20, 26);
+                border = Color.FromArgb(38, 44, 56);
+                hover = Color.FromArgb(30, 36, 48);
+                sep = Color.FromArgb(32, 37, 48);
+            }
+        }
+
+        private static M3MenuColorTable BuildColorTable(int theme)
+        {
+            Color bg, border, hover, sep;
+            ResolvePalette(theme, out bg, out border, out hover, out sep);
+            return new M3MenuColorTable(bg, border, hover, sep);
+        }
+
+        protected override void OnRenderToolStripBackground(ToolStripRenderEventArgs e)
+        {
+            using (var b = new SolidBrush(_bg))
+                e.Graphics.FillRectangle(b, e.AffectedBounds);
+        }
+
+        protected override void OnRenderImageMargin(ToolStripRenderEventArgs e)
+        {
+            // Flat modern background — no legacy WinForms side strip
+        }
+
+        protected override void OnRenderToolStripBorder(ToolStripRenderEventArgs e)
+        {
+            var r = new Rectangle(0, 0, e.AffectedBounds.Width - 1, e.AffectedBounds.Height - 1);
+            using (var p = new Pen(_border, 1f))
+                e.Graphics.DrawRectangle(p, r);
+        }
+
+        protected override void OnRenderSeparator(ToolStripSeparatorRenderEventArgs e)
+        {
+            int y = e.Item.Height / 2;
+            using (var p = new Pen(_sep, 1f))
+                e.Graphics.DrawLine(p, 10, y, e.Item.Width - 10, y);
+        }
+
+        protected override void OnRenderMenuItemBackground(ToolStripItemRenderEventArgs e)
+        {
+            if (!e.Item.Enabled) return;
+            if (!e.Item.Selected && !e.Item.Pressed) return;
+
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            var r = new Rectangle(5, 1, e.Item.Width - 10, e.Item.Height - 2);
+            bool isDanger = string.Equals(e.Item.Tag as string, "danger", StringComparison.Ordinal);
+            var mi = e.Item as ToolStripMenuItem;
+            Color fill = isDanger
+                ? Color.FromArgb(62, 24, 30)
+                : (mi != null && mi.Checked ? M3.Blend(_hover, _accent, 0.14f) : _hover);
+
+            using (var path = M3.RoundedRect(r, 6))
+            using (var b = new SolidBrush(fill))
+                g.FillPath(b, path);
         }
 
         protected override void OnRenderItemText(ToolStripItemTextRenderEventArgs e)
         {
-            e.TextColor = e.Item.Enabled ? (e.Item.Selected ? Color.White : M3.TextPrimary) : M3.TextMuted;
+            bool isDanger = string.Equals(e.Item.Tag as string, "danger", StringComparison.Ordinal);
+            if (!e.Item.Enabled)
+                e.TextColor = _textMuted;
+            else if (isDanger)
+                e.TextColor = e.Item.Selected ? Color.FromArgb(252, 165, 165) : Color.FromArgb(239, 130, 130);
+            else
+                e.TextColor = e.Item.Selected ? Color.White : _textPrimary;
+
             base.OnRenderItemText(e);
+        }
+
+        protected override void OnRenderArrow(ToolStripArrowRenderEventArgs e)
+        {
+            var g = e.Graphics;
+            g.SmoothingMode = SmoothingMode.AntiAlias;
+            Color col = e.Item != null && e.Item.Selected ? Color.White : _textMuted;
+            int cx = e.ArrowRectangle.X + e.ArrowRectangle.Width / 2;
+            int cy = e.ArrowRectangle.Y + e.ArrowRectangle.Height / 2;
+            using (var pen = new Pen(col, 1.5f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
+            {
+                g.DrawLines(pen, new[]
+                {
+                    new Point(cx - 2, cy - 4),
+                    new Point(cx + 2, cy),
+                    new Point(cx - 2, cy + 4)
+                });
+            }
         }
 
         protected override void OnRenderItemCheck(ToolStripItemImageRenderEventArgs e)
         {
             var g = e.Graphics;
             g.SmoothingMode = SmoothingMode.AntiAlias;
-            var r = new Rectangle(e.ImageRectangle.X + 2, e.ImageRectangle.Y + 2, 16, 16);
-            using (var p = M3.RoundedRect(r, 5))
-            using (var b = new SolidBrush(M3.Primary))
+            int size = 15;
+            int x = e.ImageRectangle.X + (e.ImageRectangle.Width - size) / 2;
+            int y = e.ImageRectangle.Y + (e.ImageRectangle.Height - size) / 2;
+            var r = new Rectangle(x, y, size, size);
+
+            using (var p = M3.RoundedRect(r, 4))
+            using (var b = new SolidBrush(_accent))
                 g.FillPath(b, p);
-            using (var pen = new Pen(Color.FromArgb(12, 18, 28), 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round })
+
+            // Contrast dark checkmark over bright accent
+            double lum = 0.299 * _accent.R + 0.587 * _accent.G + 0.114 * _accent.B;
+            Color tickCol = lum > 140 ? Color.FromArgb(11, 14, 19) : Color.White;
+            using (var pen = new Pen(tickCol, 1.8f) { StartCap = LineCap.Round, EndCap = LineCap.Round, LineJoin = LineJoin.Round })
             {
-                g.DrawLine(pen, r.X + 4, r.Y + 8, r.X + 7, r.Y + 11);
-                g.DrawLine(pen, r.X + 7, r.Y + 11, r.X + 12, r.Y + 5);
+                g.DrawLines(pen, new[]
+                {
+                    new PointF(r.X + 3.5f, r.Y + 7.5f),
+                    new PointF(r.X + 6.4f, r.Y + 10.4f),
+                    new PointF(r.X + 11.4f, r.Y + 4.8f)
+                });
             }
         }
     }

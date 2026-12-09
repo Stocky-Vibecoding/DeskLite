@@ -937,18 +937,29 @@ namespace DeskLite
         public List<ToolStripItem> CollectTrayItems()
         {
             var items = new List<ToolStripItem>();
+            foreach (var grp in CollectTrayItemsByModule())
+                items.AddRange(grp.Value);
+            return items;
+        }
+
+        public List<KeyValuePair<string, List<ToolStripItem>>> CollectTrayItemsByModule()
+        {
+            var result = new List<KeyValuePair<string, List<ToolStripItem>>>();
             foreach (var m in GetModulesSnapshot())
             {
                 if (!m.IsLoaded || m.Instance == null) continue;
                 try
                 {
                     var sub = m.Instance.BuildTrayItems();
-                    if (sub != null)
-                        foreach (var it in sub) if (it != null) items.Add(it);
+                    if (sub == null) continue;
+                    var list = new List<ToolStripItem>();
+                    foreach (var it in sub) if (it != null) list.Add(it);
+                    if (list.Count > 0)
+                        result.Add(new KeyValuePair<string, List<ToolStripItem>>(m.Manifest.Id ?? "", list));
                 }
                 catch { }
             }
-            return items;
+            return result;
         }
 
         public void DispatchModuleCommand(string moduleId, string cmd, Dictionary<string, object> payload)

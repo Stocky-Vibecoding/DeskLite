@@ -27,6 +27,7 @@ namespace DeskLite
         private readonly string[] _initialArgs;
         private EventWaitHandle _wakeEvent;
         private volatile bool _exiting;
+        private bool _trayRebuildPending;
 
         public DeskLiteHost(bool openSettingsOnStart, string initialTab, string[] initialArgs)
         {
@@ -269,36 +270,143 @@ namespace DeskLite
             try
             {
                 var old = _tray.ContextMenuStrip;
+                if (old != null && old.Visible)
+                {
+                    _trayRebuildPending = true;
+                    return;
+                }
+                _trayRebuildPending = false;
                 _tray.ContextMenuStrip = BuildTrayMenu();
                 if (old != null) old.Dispose();
             }
             catch { }
         }
 
+        private static readonly string[] PrimaryTrayModuleOrder = { "vpn", "lsfg", "discord", "voice", "wifi-guard" };
+
+        private static void StyleMenuItem(ToolStripItem item, Font font)
+        {
+            if (item == null) return;
+            item.Font = font;
+            if (item is ToolStripMenuItem)
+                item.Padding = new Padding(4, 4, 14, 4);
+        }
+
         private ContextMenuStrip BuildTrayMenu()
         {
+            Color accent = M3MenuRenderer.ParseHexAccent(_settings.AppAccentHex, _settings.GetAccentColor());
+            var renderer = new M3MenuRenderer(_settings.AppSurfaceTheme, accent);
+
             var menu = new ContextMenuStrip
             {
-                Renderer = new M3MenuRenderer(),
-                BackColor = M3.CardElevated,
+                Renderer = renderer,
+                BackColor = renderer.SurfaceBg,
                 ForeColor = M3.TextPrimary,
                 Font = M3.FontBody,
-                ShowImageMargin = true
+                Padding = new Padding(4, 6, 4, 6),
+                ShowImageMargin = true,
+                ShowCheckMargin = false
             };
-            menu.HandleCreated += (s, e) => NativeMethods.ApplyDarkTitleBar(((Control)s).Handle);
-            menu.Items.Add("Открыть DeskLite", null, (s, e) => OpenSettings("overview"));
-            menu.Items.Add("Модули...", null, (s, e) => OpenSettings("modules"));
+            menu.HandleCreated += (s, e) => NativeMethods.ApplyTrayMenuStyle(((Control)s).Handle, renderer.BorderCol);
+            menu.Closed += (s, e) =>
+            {
+                if (_trayRebuildPending && IsHandleCreated && !_exiting)
+                    try { BeginInvoke(new Action(RebuildTrayMenu)); } catch { }
+            };
 
-            var modItems = _modules.CollectTrayItems();
-            if (modItems.Count > 0)
+            var openItem = new ToolStripMenuItem("Открыть DeskLite", null, (s, e) => OpenSettings("overview"))
+            {
+                Font = M3.FontBodyBold,
+                Padding = new Padding(4, 5, 14, 5)
+            };
+            menu.Items.Add(openItem);
+
+            // Split module tray items into compact primary quick-toggles and secondary "Ещё модули" submenu
+            var groups = _modules.CollectTrayItemsByModule();
+            var byId = new Dictionary<string, List<ToolStripItem>>(StringComparer.OrdinalIgnoreCase);
+            var secondaryGroups = new List<List<ToolStripItem>>();
+
+            foreach (var grp in groups)
+            {
+                bool isPrimary = false;
+                foreach (var pid in PrimaryTrayModuleOrder)
+                {
+                    if (string.Equals(grp.Key, pid, StringComparison.OrdinalIgnoreCase))
+                    {
+                        isPrimary = true;
+                        break;
+                    }
+                }
+                if (isPrimary) byId[grp.Key] = grp.Value;
+                else secondaryGroups.Add(grp.Value);
+            }
+
+            var primaryItems = new List<ToolStripItem>();
+            foreach (var pid in PrimaryTrayModuleOrder)
+            {
+                List<ToolStripItem> list;
+                if (byId.TryGetValue(pid, out list) && list != null)
+                    primaryItems.AddRange(list);
+            }
+
+            if (primaryItems.Count > 0)
             {
                 menu.Items.Add(new ToolStripSeparator());
-                foreach (var it in modItems) menu.Items.Add(it);
+                foreach (var it in primaryItems)
+                {
+                    StyleMenuItem(it, M3.FontBody);
+                    menu.Items.Add(it);
+                }
             }
 
             menu.Items.Add(new ToolStripSeparator());
-            menu.Items.Add("Перезапустить DeskLite", null, (s, e) => RestartCleanly());
-            menu.Items.Add("Закрыть DeskLite", null, (s, e) => ExitCleanly());
+
+            if (secondaryGroups.Count > 0)
+            {
+                var moreMenu = new ToolStripMenuItem("Ещё модули и окна");
+                StyleMenuItem(moreMenu, M3.FontBody);
+                moreMenu.DropDown.Renderer = renderer;
+                moreMenu.DropDown.BackColor = renderer.SurfaceBg;
+                moreMenu.DropDown.ForeColor = M3.TextPrimary;
+                moreMenu.DropDown.Font = M3.FontBody;
+                moreMenu.DropDown.Padding = new Padding(4, 6, 4, 6);
+                var dd = moreMenu.DropDown as ToolStripDropDownMenu;
+                if (dd != null)
+                {
+                    dd.ShowImageMargin = true;
+                    dd.ShowCheckMargin = false;
+                }
+                moreMenu.DropDown.HandleCreated += (s, e) => NativeMethods.ApplyTrayMenuStyle(((Control)s).Handle, renderer.BorderCol);
+
+                bool firstGroup = true;
+                foreach (var list in secondaryGroups)
+                {
+                    if (!firstGroup && list.Count > 1)
+                        moreMenu.DropDownItems.Add(new ToolStripSeparator());
+                    foreach (var it in list)
+                    {
+                        StyleMenuItem(it, M3.FontBody);
+                        moreMenu.DropDownItems.Add(it);
+                    }
+                    firstGroup = false;
+                }
+                menu.Items.Add(moreMenu);
+            }
+
+            var modsItem = new ToolStripMenuItem("Модули и обновления...", null, (s, e) => OpenSettings("modules"));
+            StyleMenuItem(modsItem, M3.FontBody);
+            menu.Items.Add(modsItem);
+
+            menu.Items.Add(new ToolStripSeparator());
+
+            var restartItem = new ToolStripMenuItem("Перезапустить", null, (s, e) => RestartCleanly());
+            StyleMenuItem(restartItem, M3.FontBody);
+            menu.Items.Add(restartItem);
+
+            var exitItem = new ToolStripMenuItem("Выход", null, (s, e) => ExitCleanly()) { Tag = "danger" };
+            StyleMenuItem(exitItem, M3.FontBody);
+            menu.Items.Add(exitItem);
+
             return menu;
         }
 

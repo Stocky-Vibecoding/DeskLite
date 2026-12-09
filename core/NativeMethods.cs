@@ -479,6 +479,7 @@ namespace DeskLite
 
         public const uint FR_PRIVATE = 0x10;
 
+        public const int DWMWA_BORDER_COLOR = 34;
         public const int DWMWA_CAPTION_COLOR = 35;
         public const int DWMWA_TEXT_COLOR = 36;
 
@@ -526,6 +527,17 @@ namespace DeskLite
                 DwmSetWindowAttribute(hwnd, DWMWA_USE_IMMERSIVE_DARK_MODE, ref dark, sizeof(int));
                 int corner = 2;
                 DwmSetWindowAttribute(hwnd, DWMWA_WINDOW_CORNER_PREFERENCE, ref corner, sizeof(int));
+            }
+            catch { }
+        }
+
+        public static void ApplyTrayMenuStyle(IntPtr hwnd, System.Drawing.Color borderColor)
+        {
+            try
+            {
+                ApplyDarkTitleBar(hwnd);
+                int colorRef = borderColor.R | (borderColor.G << 8) | (borderColor.B << 16);
+                DwmSetWindowAttribute(hwnd, DWMWA_BORDER_COLOR, ref colorRef, sizeof(int));
             }
             catch { }
         }
