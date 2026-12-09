@@ -718,13 +718,17 @@ namespace DeskLite
             if (string.IsNullOrEmpty(server) || port <= 0) return;
 
             string rawTag = GetStr(ob, "tag");
-            if (IsJunkOrMobileTag(rawTag)) return;
+            if (IsJunkInfoTag(rawTag)) return;
 
             string sni = "";
             if (ob.ContainsKey("tls") && ob["tls"] is Dictionary<string, object>)
                 sni = GetStr((Dictionary<string, object>)ob["tls"], "server_name");
+            string cred = GetStr(ob, "uuid") + GetStr(ob, "password");
+            string path = "";
+            if (ob.ContainsKey("transport") && ob["transport"] is Dictionary<string, object>)
+                path = GetStr((Dictionary<string, object>)ob["transport"], "path") + GetStr((Dictionary<string, object>)ob["transport"], "service_name");
 
-            string dedup = type + "|" + server + "|" + port + "|" + sni;
+            string dedup = type + "|" + server + "|" + port + "|" + sni + "|" + path + "|" + cred;
             if (!seenKeys.Add(dedup)) return;
 
             string tag = CleanTag(rawTag, type, server);
@@ -733,8 +737,8 @@ namespace DeskLite
             while (!usedTags.Add(unique)) { unique = tag + " #" + n; n++; }
             ob["tag"] = unique;
 
-            // Keep top 48 clean nodes so urltest stays lightning fast
-            if (result.Count >= 48) return;
+            // Allow full subscription server list (up to 800 nodes); urltest auto-group stays fast using top priority subset
+            if (result.Count >= 800) return;
 
             result.Add(new VpnNodeInfo
             {
@@ -746,10 +750,11 @@ namespace DeskLite
             });
         }
 
-        private static bool IsJunkOrMobileTag(string tag)
+        private static bool IsJunkInfoTag(string tag)
         {
             if (string.IsNullOrEmpty(tag)) return false;
-            string[] bad = { "⬇️", "⚠️", "💎", "0.1X", "0.5X", "1X - LTE", "LTE №", "Мост", "Россия", "Москва", "Санкт-", "Екатеринбург", "Хабаровск", "Оплат", "Подписк", "Трафик", "Истекает" };
+            // Filter ONLY non-node informational banners & section dividers (keep ALL real countries, bridges, RU, LTE, Hy2, etc.)
+            string[] bad = { "⬇️", "⚠️", "Оплат", "Подписк", "Трафик", "Истекает", "Осталось", "Обновить", "Тариф", "Информация", "Канал", "Поддержк" };
             foreach (var b in bad)
                 if (tag.IndexOf(b, StringComparison.OrdinalIgnoreCase) >= 0) return true;
             return false;
@@ -930,10 +935,38 @@ namespace DeskLite
             lock (_lock) { snap = new List<VpnNodeInfo>(_nodes); }
 
             var nodeTags = new List<string>();
+            var autoTestTags = new List<string>();
             var outbounds = new List<object>();
 
             foreach (var n in snap)
+            {
                 nodeTags.Add(n.Tag);
+                // Exclude RU/bridge/LTE-only tags from automatic lowest-ping group so Auto picks fast foreign exit nodes
+                string t = n.Tag ?? "";
+                bool skipAuto = t.IndexOf("Россия", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Москва", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Санкт-", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Екатеринбург", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Хабаровск", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Мост", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("LTE", StringComparison.OrdinalIgnoreCase) >= 0;
+                if (!skipAuto && autoTestTags.Count < 48)
+                    autoTestTags.Add(n.Tag);
+            }
+            if (autoTestTags.Count == 0)
+            {
+                foreach (var n in snap)
+                {
+                    string t = n.Tag ?? "";
+                    bool isRu = t.IndexOf("Россия", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                                t.IndexOf("Москва", StringComparison.OrdinalIgnoreCase) >= 0;
+                    if (!isRu && autoTestTags.Count < 48) autoTestTags.Add(n.Tag);
+                }
+            }
+            if (autoTestTags.Count == 0)
+            {
+                for (int i = 0; i < Math.Min(nodeTags.Count, 48); i++) autoTestTags.Add(nodeTags[i]);
+            }
 
             string chosenDefault = _s.VpnSelectedServer;
             if (string.IsNullOrEmpty(chosenDefault) || (chosenDefault != "auto" && !nodeTags.Contains(chosenDefault)))
@@ -954,7 +987,7 @@ namespace DeskLite
             {
                 { "type", "urltest" },
                 { "tag", "auto" },
-                { "outbounds", nodeTags },
+                { "outbounds", autoTestTags },
                 { "url", "https://www.gstatic.com/generate_204" },
                 { "interval", "2m" },
                 { "tolerance", 45 },
@@ -1021,7 +1054,6 @@ namespace DeskLite
                 "chatgpt.com", "openai.com", "claude.ai", "anthropic.com", "x.ai", "grok.com",
                 "youtube.com", "youtu.be", "googlevideo.com", "ytimg.com", "ggpht.com",
                 "discord.com", "discord.gg", "discordapp.com", "discordapp.net", "discord.media",
-                "discordcdn.com", "discordstatus.com", "dis.gd", "discord.co", "discord.new", "discord.gift", "discord.gifts", "discord.app",
                 "discordcdn.com", "discordstatus.com", "dis.gd", "discord.co", "discord.new", "discord.gift", "discord.gifts", "discord.app",
                 "instagram.com", "cdninstagram.com", "fbcdn.net", "facebook.com", "threads.net",
                 "x.com", "twitter.com", "twimg.com", "t.co",

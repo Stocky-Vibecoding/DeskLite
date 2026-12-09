@@ -48,8 +48,9 @@ namespace DeskLite.Modules.Voice
             {
                 try
                 {
+                    // CRITICAL: call UpdateHooks() ONLY — never OnSettingsChanged() (which restarts WASAPI audio every 10s!)
                     if (_voice != null && !(_s.VoiceHotkeyHoldMode && _voice.IsMusicModeActive))
-                        _voice.OnSettingsChanged();
+                        _voice.UpdateHooks();
                 }
                 catch { }
             });

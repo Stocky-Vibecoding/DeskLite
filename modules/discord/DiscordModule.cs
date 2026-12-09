@@ -115,7 +115,6 @@ namespace DeskLite.Modules.Discord
 
     public class DiscordModule : IDeskLiteModule
     {
-        private const int HK_POPOUT = 3201;
         private const string DISCORD_URL = "https://discord.com/app";
 
         public string Id { get { return "discord"; } }
@@ -123,14 +122,16 @@ namespace DeskLite.Modules.Discord
 
         private IModuleHost _host;
         private AppSettings _s;
-        private HotkeySink _hkWin;
+        private GlobalVoiceLayer _voiceLayer;
         private WebView2 _wv;
         private NativeAppPopoutForm _popForm;
         private Panel _popBody;
         private Icon _appIcon;
         private LocalDpiBypassProxy _dpiProxy;
-        private System.Threading.Timer _suspendTimer;
         private bool _usingVpnTun;
+        private int _vpnMismatchTicks;
+        private int _crashCount;
+        private DateTime _crashWindowStart = DateTime.MinValue;
 
         private bool _initialized;
         private bool _initializing;
@@ -142,6 +143,9 @@ namespace DeskLite.Modules.Discord
 
         // Config
         private string _popHotkey = "Ctrl+Alt+D";
+        private string _muteHotkey = "Off";
+        private string _deafenHotkey = "Off";
+        private string _pttHotkey = "Off";
         private bool _themeSync = true;
         private bool _keepAliveInTray = true;
         private bool _alwaysOnTop = false;
@@ -162,8 +166,7 @@ namespace DeskLite.Modules.Discord
 
             _host.RunOnUiThread(() =>
             {
-                _hkWin = new HotkeySink();
-                _hkWin.Pressed += id => { if (id == HK_POPOUT) TogglePopoutHotkey(); };
+                _voiceLayer = new GlobalVoiceLayer(() => _wv, TogglePopoutHotkey);
                 RegisterHotkey();
                 if (_autoStartBg)
                     EnsureWebViewStartedAsync();
@@ -174,6 +177,9 @@ namespace DeskLite.Modules.Discord
         {
             var cfg = _host.LoadModuleConfig(Id);
             if (cfg.ContainsKey("popHotkey")) _popHotkey = Convert.ToString(cfg["popHotkey"]) ?? "Ctrl+Alt+D";
+            if (cfg.ContainsKey("muteHotkey")) _muteHotkey = Convert.ToString(cfg["muteHotkey"]) ?? "Off";
+            if (cfg.ContainsKey("deafenHotkey")) _deafenHotkey = Convert.ToString(cfg["deafenHotkey"]) ?? "Off";
+            if (cfg.ContainsKey("pttHotkey")) _pttHotkey = Convert.ToString(cfg["pttHotkey"]) ?? "Off";
             if (cfg.ContainsKey("themeSync")) try { _themeSync = Convert.ToBoolean(cfg["themeSync"]); } catch { }
             if (cfg.ContainsKey("keepAliveInTray")) try { _keepAliveInTray = Convert.ToBoolean(cfg["keepAliveInTray"]); } catch { }
             if (cfg.ContainsKey("alwaysOnTop")) try { _alwaysOnTop = Convert.ToBoolean(cfg["alwaysOnTop"]); } catch { }
@@ -192,6 +198,9 @@ namespace DeskLite.Modules.Discord
             _host.SaveModuleConfig(Id, new Dictionary<string, object>
             {
                 { "popHotkey", _popHotkey },
+                { "muteHotkey", _muteHotkey },
+                { "deafenHotkey", _deafenHotkey },
+                { "pttHotkey", _pttHotkey },
                 { "themeSync", _themeSync },
                 { "keepAliveInTray", _keepAliveInTray },
                 { "alwaysOnTop", _alwaysOnTop },
@@ -205,15 +214,8 @@ namespace DeskLite.Modules.Discord
 
         private void RegisterHotkey()
         {
-            if (_hkWin == null || _hkWin.Handle == IntPtr.Zero) return;
-            NativeMethods.UnregisterHotKey(_hkWin.Handle, HK_POPOUT);
-            uint vk; bool c, a, s; int mx;
-            if (!string.IsNullOrWhiteSpace(_popHotkey) &&
-                !string.Equals(_popHotkey, "Off", StringComparison.OrdinalIgnoreCase) &&
-                HotkeyUtil.TryParse(_popHotkey, out vk, out c, out a, out s, out mx) && mx == 0)
-            {
-                NativeMethods.RegisterHotKey(_hkWin.Handle, HK_POPOUT, HotkeyUtil.ToWin32Mods(c, a, s), vk);
-            }
+            if (_voiceLayer == null) return;
+            _voiceLayer.ApplyHotkeys(_popHotkey, _muteHotkey, _deafenHotkey, _pttHotkey);
         }
 
         private static bool IsLocalProxyPortOpen(int port)
@@ -320,8 +322,8 @@ namespace DeskLite.Modules.Discord
 
         private string GetOnlineStatusText()
         {
-            if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN)";
-            if (_proxyActuallyUsed) return "Онлайн (DPI Bypass / прокси)";
+            if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN • чат + голос)";
+            if (_proxyActuallyUsed) return "Чат онлайн (DPI Bypass • для голоса включите Smart VPN)";
             return "Онлайн";
         }
 
@@ -338,13 +340,16 @@ namespace DeskLite.Modules.Discord
                 string dataDir = Path.Combine(_host.DataDir, "webview_discord");
                 Directory.CreateDirectory(dataDir);
 
-                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + WebRTC default route + strict RAM budget
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + keep WebSocket/WebRTC alive when minimized to tray
                 var argSb = new StringBuilder(
                     "--autoplay-policy=no-user-gesture-required " +
                     "--force-webrtc-ip-handling-policy=default " +
                     "--disable-quic " +
-                    "--js-flags=--max-old-space-size=256 " +
-                    "--renderer-process-limit=2 " +
+                    "--js-flags=--max-old-space-size=512 " +
+                    "--renderer-process-limit=3 " +
+                    "--disable-background-timer-throttling " +
+                    "--disable-renderer-backgrounding " +
+                    "--disable-backgrounding-occluded-windows " +
                     "--disable-background-networking " +
                     "--disable-component-update " +
                     "--disable-domain-reliability " +
@@ -429,6 +434,32 @@ namespace DeskLite.Modules.Discord
                     if (_themeSync) InjectCosmeticCss();
                 };
 
+                c.ProcessFailed += (s, e) =>
+                {
+                    // Auto-recover if Chromium renderer or browser process crashes (avoid infinite crash loops)
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited ||
+                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
+                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                    {
+                        DateTime now = DateTime.UtcNow;
+                        if ((now - _crashWindowStart).TotalSeconds > 60)
+                        {
+                            _crashWindowStart = now;
+                            _crashCount = 0;
+                        }
+                        _crashCount++;
+                        if (_crashCount <= 3)
+                        {
+                            RestartWebViewPreserveWindow("Discord перезапущен после сбоя WebView2");
+                        }
+                        else
+                        {
+                            _statusText = "Сбой WebView2 — нажмите ↻ для перезапуска";
+                            PushState();
+                        }
+                    }
+                };
+
                 c.Navigate(DISCORD_URL);
 
                 _initialized = true;
@@ -496,15 +527,8 @@ namespace DeskLite.Modules.Discord
             return "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "") + "\"";
         }
 
-        private void CancelSuspendTimer()
-        {
-            var t = System.Threading.Interlocked.Exchange(ref _suspendTimer, null);
-            if (t != null) { try { t.Dispose(); } catch { } }
-        }
-
         private void WakeWebViewMemory()
         {
-            CancelSuspendTimer();
             try
             {
                 if (_wv != null && !_wv.IsDisposed && _wv.CoreWebView2 != null)
@@ -531,25 +555,9 @@ namespace DeskLite.Modules.Discord
                 }
                 if (_wv.CoreWebView2 != null)
                 {
-                    // Immediately drop Chromium renderer RAM target without breaking voice calls / WebSocket
+                    // Gentle memory trim only — NEVER call TrySuspendAsync() on Discord because suspending
+                    // freezes gateway heartbeats/WebRTC when channel is quiet and drops/crashes the session!
                     _wv.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
-                    CancelSuspendTimer();
-                    _suspendTimer = new System.Threading.Timer(_ =>
-                    {
-                        CancelSuspendTimer();
-                        _host.RunOnUiThread(async () =>
-                        {
-                            try
-                            {
-                                if (_wv == null || _wv.IsDisposed || _wv.Visible || _wv.CoreWebView2 == null) return;
-                                // Never suspend if a voice call / audio stream is active!
-                                if (_wv.CoreWebView2.IsDocumentPlayingAudio) return;
-                                if (!_wv.CoreWebView2.IsSuspended)
-                                    await _wv.CoreWebView2.TrySuspendAsync();
-                            }
-                            catch { }
-                        });
-                    }, null, 45000, System.Threading.Timeout.Infinite);
                 }
             }
             catch { }
@@ -732,7 +740,6 @@ namespace DeskLite.Modules.Discord
 
         private void RestartWebViewPreserveWindow(string toastMsg)
         {
-            CancelSuspendTimer();
             _host.RunOnUiThread(() =>
             {
                 if (_wv != null)
@@ -777,7 +784,6 @@ namespace DeskLite.Modules.Discord
 
         private void UnloadWebView()
         {
-            CancelSuspendTimer();
             _host.RunOnUiThread(() =>
             {
                 if (_popForm != null && !_popForm.IsDisposed)
@@ -802,6 +808,7 @@ namespace DeskLite.Modules.Discord
                 _initializing = false;
                 _usingVpnTun = false;
                 _proxyActuallyUsed = false;
+                _vpnMismatchTicks = 0;
                 try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
                 _statusText = "Выгружен (0 МБ ОЗУ)";
                 PushState();
@@ -820,6 +827,9 @@ namespace DeskLite.Modules.Discord
                 { "poppedOut", _poppedOut },
                 { "status", _statusText },
                 { "popHotkey", HotkeyUtil.FormatDisplay(_popHotkey) },
+                { "muteHotkey", HotkeyUtil.FormatDisplay(_muteHotkey) },
+                { "deafenHotkey", HotkeyUtil.FormatDisplay(_deafenHotkey) },
+                { "pttHotkey", HotkeyUtil.FormatDisplay(_pttHotkey) },
                 { "themeSync", _themeSync },
                 { "keepAliveInTray", _keepAliveInTray },
                 { "alwaysOnTop", _alwaysOnTop },
@@ -857,12 +867,16 @@ namespace DeskLite.Modules.Discord
 
         public List<HotkeyDisplayInfo> GetHotkeysSummary()
         {
-            if (string.IsNullOrWhiteSpace(_popHotkey) || string.Equals(_popHotkey, "Off", StringComparison.OrdinalIgnoreCase))
-                return new List<HotkeyDisplayInfo>();
-            return new List<HotkeyDisplayInfo>
-            {
-                new HotkeyDisplayInfo { Label = "Discord — развернуть / скрыть отдельное окно", HotkeyText = HotkeyUtil.FormatDisplay(_popHotkey) }
-            };
+            var list = new List<HotkeyDisplayInfo>();
+            if (!HotkeyUtil.IsOff(_popHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Discord — отдельное окно", HotkeyText = HotkeyUtil.FormatDisplay(_popHotkey) });
+            if (!HotkeyUtil.IsOff(_muteHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Discord — глобальный Mute", HotkeyText = HotkeyUtil.FormatDisplay(_muteHotkey) });
+            if (!HotkeyUtil.IsOff(_deafenHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Discord — глобальный Deafen", HotkeyText = HotkeyUtil.FormatDisplay(_deafenHotkey) });
+            if (!HotkeyUtil.IsOff(_pttHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Discord — Push-to-Talk", HotkeyText = HotkeyUtil.FormatDisplay(_pttHotkey) });
+            return list;
         }
 
         public void OnCommand(string cmd, Dictionary<string, object> data)
@@ -930,6 +944,18 @@ namespace DeskLite.Modules.Discord
                                 _popHotkey = Convert.ToString(v) ?? "Off";
                                 _host.RunOnUiThread(RegisterHotkey);
                                 break;
+                            case "muteHotkey":
+                                _muteHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "deafenHotkey":
+                                _deafenHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "pttHotkey":
+                                _pttHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
                             case "themeSync":
                                 _themeSync = Convert.ToBoolean(v);
                                 _host.RunOnUiThread(() => { if (_themeSync) InjectCosmeticCss(); else RemoveCosmeticCss(); });
@@ -973,13 +999,40 @@ namespace DeskLite.Modules.Discord
             return new ToolStripItem[] { item };
         }
 
-        public void OnTelemetryTick(TelemetrySnapshot stats) { }
+        public void OnTelemetryTick(TelemetrySnapshot stats)
+        {
+            // Auto-switch Discord WebView2 transport when DeskLite VPN turns ON/OFF so TCP and WebRTC UDP
+            // ALWAYS share the same exit IP (eliminates "Проверка маршрута" after enabling VPN!).
+            if (!_initialized || _initializing || (_proxyMode != 0 && _proxyMode != 1))
+            {
+                _vpnMismatchTicks = 0;
+                return;
+            }
+            bool vpnUp = (_host.GetSharedData("vpn.connected") is bool) && (bool)_host.GetSharedData("vpn.connected");
+            if (vpnUp != _usingVpnTun)
+            {
+                _vpnMismatchTicks++;
+                if (_vpnMismatchTicks >= 2)
+                {
+                    _vpnMismatchTicks = 0;
+                    ReloadOrSwitchTransport();
+                }
+            }
+            else
+            {
+                _vpnMismatchTicks = 0;
+            }
+        }
         public void OnFastTick() { }
 
         public void OnSystemEvent(string ev)
         {
             if (string.IsNullOrEmpty(ev)) return;
-            if (ev == "settingsClosing")
+            if (ev == "resume" || ev == "unlock")
+            {
+                _host.RunOnUiThread(RegisterHotkey);
+            }
+            else if (ev == "settingsClosing")
             {
                 _tabActive = false;
                 _host.RunOnUiThread(() =>
@@ -1017,11 +1070,10 @@ namespace DeskLite.Modules.Discord
 
         public void Dispose()
         {
-            CancelSuspendTimer();
             try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
             _host.RunOnUiThread(() =>
             {
-                try { if (_hkWin != null) { NativeMethods.UnregisterHotKey(_hkWin.Handle, HK_POPOUT); _hkWin.Dispose(); _hkWin = null; } } catch { }
+                try { if (_voiceLayer != null) { _voiceLayer.Dispose(); _voiceLayer = null; } } catch { }
                 UnloadWebView();
                 try { if (_appIcon != null && _appIcon != AssetManager.AppIcon) { _appIcon.Dispose(); _appIcon = null; } } catch { }
             });

@@ -1530,7 +1530,8 @@ namespace DeskLite
                     bool match = HotkeyUtil.TryParse(HotkeyUtil.ResolveVoiceHotkey(_s), out dummyVk, out dc, out da, out ds, out mx) && mx == btn;
                     if (match)
                     {
-                        HandleHotkeyEdge(isDown);
+                        bool downCopy = isDown;
+                        ThreadPool.QueueUserWorkItem(_ => { try { HandleHotkeyEdge(downCopy); } catch { } });
                     }
                 }
             }

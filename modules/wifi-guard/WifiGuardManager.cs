@@ -199,21 +199,36 @@ namespace DeskLite
                         }
                     }
 
-                    // Branch 1: Disconnected -> instant recovery
+                    // Branch 1: Disconnected -> instant recovery (never permanently stop retrying!)
                     if (!connected)
                     {
                         healthyStreak = 0;
                         gwFailStreak = 0;
                         netFailStreak = 0;
 
+                        bool reenabledNow = false;
                         if (_autoconfigDisabled || !IsAutoconfigEnabled())
                         {
                             SetAutoconfig(iface, true);
                             _autoconfigDisabled = false;
+                            reenabledNow = true;
+                        }
+
+                        // Give Windows WlanSvc 1.5s to auto-connect cleanly on its own before issuing manual `netsh wlan connect`
+                        // (avoids Event 8002 "Операция была отменена" race between WlanSvc auto-connect and manual connect)
+                        if (reenabledNow)
+                        {
+                            SleepInterruptible(1500);
+                            if (IsWifiNicUp(iface))
+                            {
+                                connectAttempts = 0;
+                                continue;
+                            }
                         }
 
                         string profile = !string.IsNullOrEmpty(_lastSsid) ? _lastSsid : (_s.WifiPreferredSsid ?? "Stocky");
-                        if (connectAttempts < 5 && (now - lastConnectTry).TotalSeconds >= 5.0)
+                        double cooldown = (connectAttempts < 5) ? 5.0 : 12.0;
+                        if ((now - lastConnectTry).TotalSeconds >= cooldown)
                         {
                             connectAttempts++;
                             lastConnectTry = now;

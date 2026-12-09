@@ -1,7 +1,7 @@
 {
   "id": "fluxer",
   "name": "Fluxer",
-  "version": "2.2.3",
+  "version": "2.2.4",
   "minCoreVersion": "2.2.0",
   "tabOrder": 35,
   "hasTab": true,

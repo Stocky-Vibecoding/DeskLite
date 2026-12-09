@@ -54,6 +54,7 @@ namespace DeskLite.Modules.Style
         private NotesWidget _notesWidget;
         private bool _isFullscreenPaused;
         private int _barSlowCounter;
+        private int _hookWatchdogSec;
 
         public void Initialize(IModuleHost host)
         {
@@ -421,6 +422,11 @@ namespace DeskLite.Modules.Style
 
         public void OnTelemetryTick(TelemetrySnapshot stats)
         {
+            if (_switcher != null && ++_hookWatchdogSec >= 15)
+            {
+                _hookWatchdogSec = 0;
+                _host.RunOnUiThread(() => { try { if (_switcher != null) _switcher.ReinstallLowLevelHook(); } catch { } });
+            }
             if (_clock == null || !AnyWidgetVisible()) return;
             bool shouldPause = _s.PauseOnFullscreen && !_s.WidgetsUnlocked && DetectPrimaryFullscreenApp();
             if (shouldPause != _isFullscreenPaused)
@@ -480,7 +486,18 @@ namespace DeskLite.Modules.Style
 
         public void OnSystemEvent(string ev)
         {
-            if (ev == "displayChanged" || ev == "settingsChanged") ApplyAll();
+            if (ev == "displayChanged" || ev == "settingsChanged")
+            {
+                ApplyAll();
+            }
+            else if (ev == "resume" || ev == "unlock")
+            {
+                _host.RunOnUiThread(() =>
+                {
+                    try { RegisterHotkeys(); } catch { }
+                    try { if (_switcher != null) _switcher.ReinstallLowLevelHook(); } catch { }
+                });
+            }
         }
 
         public bool HandleCliArgs(string[] args) { return false; }
