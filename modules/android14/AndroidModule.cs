@@ -38,6 +38,87 @@ namespace DeskLite.Modules.Android14
                 _host.RequestTrayRefresh();
             };
             _mgr.ToastRequested += msg => _host.PushToast(msg);
+            _mgr.SetupDirRequested += apk => PromptInstallDirAndSetup(apk);
+        }
+
+        private static string NormalizePickedAndroidDir(string picked)
+        {
+            if (string.IsNullOrWhiteSpace(picked)) return picked;
+            picked = picked.Trim();
+            try
+            {
+                string root = Path.GetPathRoot(picked);
+                bool isDriveRoot = string.Equals(picked.TrimEnd('\\'), (root ?? "").TrimEnd('\\'), StringComparison.OrdinalIgnoreCase);
+                bool looksLikeAndroidEnv =
+                    File.Exists(Path.Combine(picked, "emulator", "emulator.exe")) ||
+                    File.Exists(Path.Combine(picked, "platform-tools", "adb.exe")) ||
+                    Directory.Exists(Path.Combine(picked, "avd")) ||
+                    Directory.Exists(Path.Combine(picked, "system-images"));
+                bool isEmpty = !Directory.Exists(picked) ||
+                               (Directory.GetFiles(picked).Length == 0 && Directory.GetDirectories(picked).Length == 0);
+
+                if (isDriveRoot || (!looksLikeAndroidEnv && !isEmpty))
+                {
+                    string leaf = Path.GetFileName(picked.TrimEnd('\\'));
+                    if (!string.Equals(leaf, "DeskLiteAndroid", StringComparison.OrdinalIgnoreCase))
+                        return Path.Combine(picked, "DeskLiteAndroid");
+                }
+            }
+            catch { }
+            return picked;
+        }
+
+        private void PromptInstallDirAndSetup(string autoInstallApkAfter = null)
+        {
+            if (_mgr.IsInstallingEnv) return;
+            _host.RunOnUiThread(() =>
+            {
+                if (_mgr.IsInstallingEnv) return;
+                using (var dlg = new FolderBrowserDialog
+                {
+                    Description = "Выберите папку для установки Android 14 (~15–20 ГБ, рекомендуется быстрый SSD). При выборе корня диска или непустой папки внутри создастся DeskLiteAndroid.",
+                    ShowNewFolderButton = true
+                })
+                {
+                    string cur = _mgr.RootDir;
+                    if (Directory.Exists(cur))
+                    {
+                        dlg.SelectedPath = cur;
+                    }
+                    else
+                    {
+                        try
+                        {
+                            string parent = Path.GetDirectoryName(cur);
+                            if (!string.IsNullOrEmpty(parent) && Directory.Exists(parent))
+                                dlg.SelectedPath = parent;
+                        }
+                        catch { }
+                    }
+
+                    if (dlg.ShowDialog() != DialogResult.OK || string.IsNullOrWhiteSpace(dlg.SelectedPath))
+                    {
+                        _host.PushToast("Установка Android 14 отменена");
+                        return;
+                    }
+
+                    string target = NormalizePickedAndroidDir(dlg.SelectedPath);
+                    _s.AndroidRootDir = target;
+                    _s.Save();
+                    _mgr.OnSettingsChanged();
+                    _host.PushModuleState(Id, GetState());
+
+                    if (_mgr.IsEnvInstalled)
+                    {
+                        _host.PushToast("Среда Android 14 найдена в " + target);
+                        if (!string.IsNullOrEmpty(autoInstallApkAfter) && File.Exists(autoInstallApkAfter))
+                            _mgr.InstallApkAsync(autoInstallApkAfter);
+                        return;
+                    }
+
+                    _mgr.StartSetupAsync(autoInstallApkAfter);
+                }
+            });
         }
 
         private void SaveModPrefs()
@@ -127,11 +208,11 @@ namespace DeskLite.Modules.Android14
             switch (cmd)
             {
                 case "quickToggle":
-                    if (!_mgr.IsEnvInstalled) { _host.OpenModuleTab(Id); _mgr.StartSetupAsync(); }
+                    if (!_mgr.IsEnvInstalled) { _host.OpenModuleTab(Id); PromptInstallDirAndSetup(); }
                     else if (_mgr.IsRunning || _mgr.IsStarting) _mgr.StopAndroidAsync();
                     else _mgr.StartAndroidAsync();
                     break;
-                case "setup": _mgr.StartSetupAsync(); break;
+                case "setup": PromptInstallDirAndSetup(); break;
                 case "cancelSetup": _mgr.CancelSetup(); break;
                 case "start": _mgr.StartAndroidAsync(); break;
                 case "startFullWindow": _mgr.StartAndroidFullEmulatorAsync(); break;
@@ -171,12 +252,12 @@ namespace DeskLite.Modules.Android14
                 case "pickDir":
                     _host.RunOnUiThread(() =>
                     {
-                        using (var dlg = new FolderBrowserDialog { Description = "Выберите папку для среды Android 14 (~4 ГБ)" })
+                        using (var dlg = new FolderBrowserDialog { Description = "Выберите папку для среды Android 14 (~15–20 ГБ, рекомендуется быстрый SSD)", ShowNewFolderButton = true })
                         {
                             if (Directory.Exists(_mgr.RootDir)) dlg.SelectedPath = _mgr.RootDir;
-                            if (dlg.ShowDialog() == DialogResult.OK)
+                            if (dlg.ShowDialog() == DialogResult.OK && !string.IsNullOrWhiteSpace(dlg.SelectedPath))
                             {
-                                _s.AndroidRootDir = dlg.SelectedPath;
+                                _s.AndroidRootDir = NormalizePickedAndroidDir(dlg.SelectedPath);
                                 _s.Save();
                                 _mgr.OnSettingsChanged();
                                 _host.PushModuleState(Id, GetState());
@@ -237,7 +318,7 @@ namespace DeskLite.Modules.Android14
                 if (string.Equals(a, "--setup-android", StringComparison.OrdinalIgnoreCase))
                 {
                     _host.OpenModuleTab(Id);
-                    if (!_mgr.IsEnvInstalled) _mgr.StartSetupAsync();
+                    if (!_mgr.IsEnvInstalled) PromptInstallDirAndSetup();
                     return true;
                 }
                 if (string.Equals(a, "--install-apk", StringComparison.OrdinalIgnoreCase) && i + 1 < args.Length)

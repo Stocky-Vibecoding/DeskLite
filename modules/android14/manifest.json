@@ -1,7 +1,7 @@
 {
   "id": "android14",
   "name": "Android 14",
-  "version": "2.1.0",
+  "version": "2.2.0",
   "minCoreVersion": "2.0.0",
   "tabOrder": 50,
   "hasTab": true,

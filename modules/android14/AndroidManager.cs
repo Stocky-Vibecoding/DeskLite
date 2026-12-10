@@ -67,6 +67,7 @@ namespace DeskLite
 
         public event Action StateChanged;
         public event Action<string> ToastRequested;
+        public event Action<string> SetupDirRequested;
 
         public bool IsEnvInstalled { get { return CheckEnvFilesPresent(); } }
         public bool IsInstallingEnv { get { return _isInstallingEnv; } }
@@ -226,13 +227,6 @@ namespace DeskLite
 
         public static string GetDefaultRootDir()
         {
-            try
-            {
-                var dDrive = new DriveInfo("D");
-                if (dDrive.IsReady && dDrive.DriveType == DriveType.Fixed && dDrive.AvailableFreeSpace > 10L * 1024 * 1024 * 1024)
-                    return @"D:\DeskLiteAndroid";
-            }
-            catch { }
             return Path.Combine(AppSettings.DataDir, "android");
         }
 
@@ -337,8 +331,21 @@ namespace DeskLite
         public void OnSettingsChanged()
         {
             RegisterApkAssociation(_s.AndroidAssocApk);
-            if (IsEnvInstalled && !_isRunning && !_isStarting)
-                EnsureAvdConfigured();
+            LoadAppsCache();
+            if (!_isInstallingEnv && !_isStarting && !_isRunning)
+            {
+                if (IsEnvInstalled)
+                {
+                    EnsureAvdConfigured();
+                    _statusText = _whpxReady
+                        ? "Готов к запуску (WHPX • 0 МБ в фоне)"
+                        : "Готов (нужен WHPX для полной скорости)";
+                }
+                else
+                {
+                    _statusText = "Среда Android 14 не установлена";
+                }
+            }
             RaiseState();
         }
 
@@ -817,7 +824,9 @@ namespace DeskLite
         {
             if (!IsEnvInstalled)
             {
-                StartSetupAsync();
+                var h = SetupDirRequested;
+                if (h != null) h(null);
+                else StartSetupAsync();
                 return;
             }
 
@@ -1129,8 +1138,10 @@ namespace DeskLite
 
             if (!IsEnvInstalled)
             {
-                RaiseToast("Среда Android не установлена — начинаю автоустановку...");
-                StartSetupAsync(apkPath);
+                RaiseToast("Среда Android не установлена — выберите папку для установки...");
+                var h = SetupDirRequested;
+                if (h != null) h(apkPath);
+                else StartSetupAsync(apkPath);
                 return;
             }
 
@@ -1637,11 +1648,23 @@ namespace DeskLite
         {
             try
             {
-                if (!File.Exists(AppsCachePath)) return;
+                if (!File.Exists(AppsCachePath))
+                {
+                    lock (_lock) { _apps = new List<AndroidAppEntry>(); }
+                    return;
+                }
                 string raw = File.ReadAllText(AppsCachePath, Encoding.UTF8);
                 var list = _json.Deserialize<List<AndroidAppEntry>>(raw);
                 if (list != null)
                 {
+                    foreach (var a in list)
+                    {
+                        if (a != null && !string.IsNullOrEmpty(a.IconPath) && !File.Exists(a.IconPath))
+                        {
+                            string alt = Path.Combine(IconsDir, Path.GetFileName(a.IconPath));
+                            if (File.Exists(alt)) a.IconPath = alt;
+                        }
+                    }
                     lock (_lock) { _apps = list; }
                 }
             }

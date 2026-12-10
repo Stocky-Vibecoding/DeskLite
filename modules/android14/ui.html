@@ -30,6 +30,21 @@
   <div class="progress-track"><div class="progress-fill" id="andProgFill" style="width:0%"></div></div>
 </div>
 
+<div class="card" id="andInstallPathCard" style="display:none;margin-bottom:14px">
+  <div class="card-body">
+    <div class="row">
+      <div class="row-info">
+        <div class="row-label">Папка установки Android 14</div>
+        <div class="row-desc">Рекомендуется быстрый SSD (~15–20 ГБ). При нажатии «Установить» откроется выбор папки.</div>
+        <div class="mono-note" id="lblAndInstallDir"></div>
+      </div>
+      <div class="row-ctrl">
+        <button class="btn" id="btnAndPickDirTop">Выбрать папку...</button>
+      </div>
+    </div>
+  </div>
+</div>
+
 <div class="card">
   <div class="card-head">
     <div class="card-title"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></svg>Установленные приложения</div>
@@ -120,7 +135,7 @@
           <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swAndShortcut"><span class="switch-track"></span></label></div>
         </div>
         <div class="row">
-          <div class="row-info"><div class="row-label">Папка среды Android 14</div><div class="mono-note" id="lblAndDir">D:\DeskLiteAndroid</div></div>
+          <div class="row-info"><div class="row-label">Папка среды Android 14</div><div class="mono-note" id="lblAndDir">Не выбрано</div></div>
           <div class="row-ctrl"><button class="btn" id="btnAndPickDir">Папка...</button><button class="btn" id="btnAndOpenDir">Открыть</button></div>
         </div>
       </div>
@@ -145,6 +160,7 @@
   $('btnAndRefreshApps').onclick = () => send('refreshApps');
   $('btnAndPlay').onclick = () => send('openPlay');
   $('btnAndPickDir').onclick = () => send('pickDir');
+  $('btnAndPickDirTop').onclick = () => send('pickDir');
   $('btnAndOpenDir').onclick = () => send('openDir');
 
   $('swAndNative').onchange = e => send('set', { key: 'nativeWindowMode', value: e.target.checked });
@@ -207,14 +223,15 @@
       $('btnAndStop').style.display = (d.installed && (d.running || d.starting)) ? 'inline-flex' : 'none';
       $('andProgressBox').classList.toggle('show', !!d.installing);
       if (d.installing) { $('andProgFill').style.width = (d.pct || 0) + '%'; $('andProgPct').textContent = (d.pct || 0) + '%'; $('andProgText').textContent = d.status || ''; }
+      $('andInstallPathCard').style.display = (!d.installed && !d.installing) ? 'block' : 'none';
       $('rowAndWhpx').style.display = d.whpx ? 'none' : 'flex';
       $('lblAndDir').textContent = d.rootDir || '';
+      $('lblAndInstallDir').textContent = d.rootDir || '';
       $('lblAndAssoc').textContent = d.assocOk ? 'Подключена (.apk → DeskLite)' : 'Не привязано';
       $('swAndNative').checked = d.nativeWindowMode !== false;
       $('swAndAutoRes').checked = d.autoResources !== false;
       $('swAndAutoSleep').checked = d.autoSleepEnabled !== false;
       $('rowAndManualRes').style.display = (d.autoResources !== false) ? 'none' : 'flex';
-      $('rowAndManualCores').style.display = (d.autoResources !== false) ? 'none' : 'flex';
       $('rowAndManualCores').style.display = (d.autoResources !== false) ? 'none' : 'flex';
       if (d.autoResourcesLabel) $('lblAndAutoRes').textContent = d.autoResourcesLabel;
       $('cmbAndRam').value = String(d.AndroidRamMb || 3072);
