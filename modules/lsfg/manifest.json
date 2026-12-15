@@ -1,0 +1,13 @@
+{
+  "id": "lsfg",
+  "name": "Генерация кадров",
+  "version": "2.4.0",
+  "minCoreVersion": "2.2.0",
+  "tabOrder": 30,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Единый модуль генерации кадров: LSFG (Steam AppID 993090), автоматический бесплатный фолбэк FlyHigh Neural FG (Vulkan/DX12) и гибридный режим FrameGen Pro (при установке Pro-расширения)",
+  "iconSvg": "<polygon points=\"13 2 3 14 12 14 11 22 21 10 12 10 13 2\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

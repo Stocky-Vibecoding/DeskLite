@@ -1,0 +1,13 @@
+{
+  "id": "torrent",
+  "name": "Торренты",
+  "version": "1.0.0",
+  "minCoreVersion": "2.0.0",
+  "tabOrder": 45,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Быстрый торрент-клиент для РФ: прокси только на трекеры через sing-box (пиры напрямую), авто-трекеры и retracker.local, анти-шейпинг DPI, выбор файлов, последовательная загрузка и опциональный авто-тормоз в играх",
+  "iconSvg": "<path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\"/><polyline points=\"7 10 12 15 17 10\"/><line x1=\"12\" y1=\"15\" x2=\"12\" y2=\"3\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

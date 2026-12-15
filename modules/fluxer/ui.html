@@ -1,0 +1,250 @@
+<div class="web-shell" id="fluxerShell">
+  <div class="web-viewport" id="fluxerViewport">
+    <div style="font-size:16px;font-weight:650;color:var(--text-1)" id="flxPlaceholderTitle">Fluxer</div>
+    <div style="font-size:12.5px;color:var(--text-2);max-width:420px" id="flxPlaceholderDesc">Откроется на весь экран вкладки в стиле DeskLite. Кнопки управления и отдельного окна находятся в верхнем заголовке DeskLite.</div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button class="btn btn-primary btn-lg" id="btnFlxStart">Открыть Fluxer</button>
+      <button class="btn btn-lg" id="btnFlxDockBack" style="display:none">Вернуть в DeskLite</button>
+    </div>
+  </div>
+
+  <div class="web-settings-wrap" id="fluxerSettingsPane" style="display:none">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Настройки Fluxer</div>
+        <div class="page-sub" id="flxSub">web.fluxer.app • перекраска под стиль DeskLite и отдельное окно</div>
+      </div>
+      <button class="btn btn-primary" id="btnFlxSettingsDone">Вернуться в чат</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Хоткей отдельного окна (Pop-Out)</div>
+            <div class="row-desc">Разворачивает Fluxer в отдельное окно поверх игры (или возвращает обратно) без разрыва звонка</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxPopout" data-hk-key="popHotkey">Ctrl+Alt+F</button>
+            <button class="btn" data-hk-clear="popHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Mute (микрофон)</div>
+            <div class="row-desc">Работает в фоне и поверх полноэкранных игр (клавиши или боковые кнопки мыши X1/X2)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxMute" data-hk-key="muteHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="muteHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Deafen (звук + микрофон)</div>
+            <div class="row-desc">Мгновенно отключает/включает звук и микрофон в Fluxer без сворачивания игры</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxDeafen" data-hk-key="deafenHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="deafenHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Глобальный Push-to-Talk (удержание)</div>
+            <div class="row-desc">Включает микрофон пока зажата клавиша/кнопка мыши (+150 мс хвост при отпускании)</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkFlxPtt" data-hk-key="pttHotkey">Выкл</button>
+            <button class="btn" data-hk-clear="pttHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Адрес сервера (официальный или self-hosted)</div>
+            <div class="row-desc">По умолчанию используется актуальная веб-версия <code>https://web.fluxer.app</code></div>
+          </div>
+          <div class="row-ctrl" style="gap:6px">
+            <input type="text" class="input" id="txtFlxUrl" style="width:230px" placeholder="https://web.fluxer.app">
+            <button class="btn btn-primary" id="btnFlxSaveUrl">Применить</button>
+            <button class="btn" id="btnFlxResetUrl">Сброс</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Масштаб интерфейса Fluxer</div>
+            <div class="row-desc">По умолчанию 85% — компактнее, как в нативном десктопном клиенте</div>
+          </div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbFlxZoom" style="min-width:120px">
+              <option value="75">75%</option>
+              <option value="80">80%</option>
+              <option value="85">85% (реком.)</option>
+              <option value="90">90%</option>
+              <option value="100">100%</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Перекраска интерфейса под тему DeskLite</div>
+            <div class="row-desc">Подстраивает фоны, сайдбар, скроллбар и акцент под палитру DeskLite (Графит / OLED / Сланец)</div>
+          </div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFlxTheme"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Оставлять в фоне при сворачивании DeskLite</div>
+            <div class="row-desc">Голосовой звонок не прервётся, если закрыть окно DeskLite в трей</div>
+          </div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFlxKeepAlive"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Отдельное окно поверх всех окон (Always on Top)</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFlxTopMost"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Автозапуск Fluxer в фоне при старте DeskLite</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swFlxAutoStart"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Подключение и обход блокировок (DPI)</div>
+            <div class="row-desc">Встроенный обход DPI работает без VPN; при включённом DeskLite VPN можно пустить через него</div>
+          </div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbFlxProxy" style="min-width:225px">
+              <option value="0">Встроенный обход DPI (без VPN)</option>
+              <option value="1">Авто DeskLite VPN → обход DPI</option>
+              <option value="2">Свой прокси (HTTP/SOCKS5)</option>
+              <option value="3">Прямое соединение</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" id="rowFlxCustomProxy" style="display:none">
+          <div class="row-info">
+            <div class="row-label">Адрес прокси</div>
+            <div class="row-desc">Например <code>http://127.0.0.1:10808</code> или <code>socks5://127.0.0.1:1080</code></div>
+          </div>
+          <div class="row-ctrl" style="gap:6px">
+            <input type="text" class="input" id="txtFlxProxy" style="width:230px" placeholder="http://127.0.0.1:10808">
+            <button class="btn btn-primary" id="btnFlxSaveProxy">Сохранить</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const M = window.DeskLiteMod;
+  const $ = id => document.getElementById(id);
+  const send = (subCmd, data) => M.send('fluxer', subCmd, data);
+  let settingsOpen = false;
+  let lastState = null;
+
+  M.wireHotkeys('fluxer');
+
+  function mountTitlebar() {
+    if (!(M.getCurrentTab && M.getCurrentTab() === 'mod-fluxer')) return;
+    const d = lastState || {};
+    const popTxt = d.poppedOut ? 'Вернуть' : ('Окно (' + (d.popHotkey || 'Ctrl+Alt+F') + ')');
+    M.setTitlebarActions(
+      '<button class="tb-act-btn" id="tbFlxReload" title="Обновить">↻</button>' +
+      '<button class="tb-act-btn primary" id="tbFlxPopout">' + popTxt + '</button>' +
+      '<button class="tb-act-btn' + (settingsOpen ? ' active' : '') + '" id="tbFlxSettings">⚙ Настройки</button>' +
+      '<button class="tb-act-btn danger" id="tbFlxUnload" title="Выгрузить из памяти (0 МБ)">0 МБ</button>',
+      slot => {
+        slot.querySelector('#tbFlxReload').onclick = () => send('reload');
+        slot.querySelector('#tbFlxPopout').onclick = () => { if (lastState && lastState.poppedOut) send('dock'); else send('popout'); };
+        slot.querySelector('#tbFlxSettings').onclick = () => setSettingsMode(!settingsOpen);
+        slot.querySelector('#tbFlxUnload').onclick = () => send('unload');
+      }
+    );
+  }
+
+  function sendBounds() {
+    const active = M.getCurrentTab && M.getCurrentTab() === 'mod-fluxer';
+    const vp = $('fluxerViewport');
+    if (!vp) return;
+    const r = vp.getBoundingClientRect();
+    send('bounds', {
+      x: r.left, y: r.top, w: r.width, h: r.height,
+      vw: window.innerWidth, vh: window.innerHeight,
+      active: !!active
+    });
+  }
+
+  function setSettingsMode(open) {
+    settingsOpen = !!open;
+    $('fluxerViewport').style.display = settingsOpen ? 'none' : 'flex';
+    $('fluxerSettingsPane').style.display = settingsOpen ? 'block' : 'none';
+    send('settingsMode', { open: settingsOpen });
+    mountTitlebar();
+    if (!settingsOpen) setTimeout(sendBounds, 40);
+  }
+
+  $('btnFlxStart').onclick = () => { setSettingsMode(false); send('start'); setTimeout(sendBounds, 80); };
+  $('btnFlxDockBack').onclick = () => send('dock');
+  $('btnFlxSettingsDone').onclick = () => setSettingsMode(false);
+
+  $('btnFlxSaveUrl').onclick = () => { send('set', { key: 'serverUrl', value: $('txtFlxUrl').value.trim() }); M.showToast('Сервер Fluxer обновлён'); };
+  $('btnFlxResetUrl').onclick = () => send('resetUrl');
+  $('cmbFlxZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
+  $('swFlxTheme').onchange = e => send('set', { key: 'themeSync', value: e.target.checked });
+  $('swFlxKeepAlive').onchange = e => send('set', { key: 'keepAliveInTray', value: e.target.checked });
+  $('swFlxTopMost').onchange = e => send('set', { key: 'alwaysOnTop', value: e.target.checked });
+  $('swFlxAutoStart').onchange = e => send('set', { key: 'autoStartBg', value: e.target.checked });
+  $('cmbFlxProxy').onchange = e => {
+    const v = parseInt(e.target.value, 10);
+    $('rowFlxCustomProxy').style.display = v === 2 ? 'flex' : 'none';
+    send('set', { key: 'proxyMode', value: v });
+  };
+  $('btnFlxSaveProxy').onclick = () => send('set', { key: 'customProxy', value: $('txtFlxProxy').value.trim() });
+
+  window.addEventListener('resize', () => { if (M.getCurrentTab && M.getCurrentTab() === 'mod-fluxer') sendBounds(); });
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { if (M.getCurrentTab && M.getCurrentTab() === 'mod-fluxer') sendBounds(); }).observe($('fluxerViewport'));
+  }
+
+  M.register('fluxer', {
+    onTabChange(isActive) {
+      if (isActive) {
+        mountTitlebar();
+        setTimeout(sendBounds, 30);
+        setTimeout(sendBounds, 160);
+      } else {
+        sendBounds();
+      }
+    },
+    onState(d) {
+      if (!d) return;
+      lastState = d;
+      $('flxSub').textContent = (d.serverUrl || 'https://web.fluxer.app') + '  •  Хоткей окна: ' + (d.popHotkey || 'Выкл');
+      $('btnFlxStart').style.display = (!d.running && !d.poppedOut) ? 'inline-flex' : 'none';
+      $('btnFlxDockBack').style.display = d.poppedOut ? 'inline-flex' : 'none';
+      if (d.poppedOut) {
+        $('flxPlaceholderTitle').textContent = 'Fluxer открыт в отдельном окне';
+        $('flxPlaceholderDesc').textContent = 'Нажмите «Вернуть в DeskLite» или хоткей ' + (d.popHotkey || '') + ', чтобы вернуть чат внутрь вкладки без разрыва звонка.';
+      } else {
+        $('flxPlaceholderTitle').textContent = d.starting ? 'Загрузка Fluxer...' : 'Fluxer';
+        $('flxPlaceholderDesc').textContent = d.status || '';
+      }
+      if (!M.isRecording($('hkFlxPopout'))) $('hkFlxPopout').textContent = d.popHotkey || 'Ctrl+Alt+F';
+      if (!M.isRecording($('hkFlxMute'))) $('hkFlxMute').textContent = d.muteHotkey || 'Выкл';
+      if (!M.isRecording($('hkFlxDeafen'))) $('hkFlxDeafen').textContent = d.deafenHotkey || 'Выкл';
+      if (!M.isRecording($('hkFlxPtt'))) $('hkFlxPtt').textContent = d.pttHotkey || 'Выкл';
+      if (document.activeElement !== $('txtFlxUrl')) $('txtFlxUrl').value = d.serverUrl || 'https://web.fluxer.app';
+      $('cmbFlxZoom').value = String(d.zoomPct || 85);
+      $('swFlxTheme').checked = d.themeSync !== false;
+      $('swFlxKeepAlive').checked = d.keepAliveInTray !== false;
+      $('swFlxTopMost').checked = !!d.alwaysOnTop;
+      $('swFlxAutoStart').checked = !!d.autoStartBg;
+      $('cmbFlxProxy').value = String(d.proxyMode !== undefined ? d.proxyMode : 1);
+      $('rowFlxCustomProxy').style.display = (d.proxyMode === 2) ? 'flex' : 'none';
+      if (document.activeElement !== $('txtFlxProxy')) $('txtFlxProxy').value = d.customProxy || '';
+      mountTitlebar();
+    }
+  });
+})();
+</script>

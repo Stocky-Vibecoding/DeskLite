@@ -1,0 +1,1089 @@
+using System;
+using System.Collections.Generic;
+using System.Diagnostics;
+using System.Drawing;
+using System.IO;
+using System.Net.Sockets;
+using System.Text;
+using System.Windows.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
+using DeskLite;
+using DeskLite.Contracts;
+
+namespace DeskLite.Modules.Fluxer
+{
+    internal class HotkeySink : NativeWindow, IDisposable
+    {
+        public event Action<int> Pressed;
+        public HotkeySink() { CreateHandle(new CreateParams()); }
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == NativeMethods.WM_HOTKEY)
+            {
+                var h = Pressed;
+                if (h != null) h(m.WParam.ToInt32());
+            }
+            base.WndProc(ref m);
+        }
+        public void Dispose() { if (Handle != IntPtr.Zero) DestroyHandle(); }
+    }
+
+    internal sealed class NativeAppPopoutForm : Form
+    {
+        // WM_SYSCOMMAND masks low 4 bits (& 0xFFF0), so custom IDs MUST be multiples of 0x10!
+        private const int SYSMENU_DOCK = 0x1010;
+        private const int SYSMENU_TOPMOST = 0x1020;
+        private const int SYSMENU_RELOAD = 0x1030;
+
+        private Color _captionColor;
+        public event Action DockRequested;
+        public event Action ToggleTopMostRequested;
+        public event Action ReloadRequested;
+
+        public NativeAppPopoutForm(Color captionColor)
+        {
+            _captionColor = captionColor;
+            KeyPreview = true;
+        }
+
+        public void UpdateCaptionColor(Color captionColor)
+        {
+            _captionColor = captionColor;
+            BackColor = captionColor;
+            if (IsHandleCreated)
+                NativeMethods.ApplyNativeAppTitleBar(Handle, _captionColor);
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            NativeMethods.ApplyNativeAppTitleBar(Handle, _captionColor);
+            try
+            {
+                IntPtr hMenu = NativeMethods.GetSystemMenu(Handle, false);
+                if (hMenu != IntPtr.Zero)
+                {
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_SEPARATOR, UIntPtr.Zero, null);
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING, (UIntPtr)SYSMENU_DOCK, "Вернуть в DeskLite");
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING | (TopMost ? NativeMethods.MF_CHECKED : NativeMethods.MF_UNCHECKED), (UIntPtr)SYSMENU_TOPMOST, "Поверх всех окон");
+                    NativeMethods.AppendMenu(hMenu, NativeMethods.MF_STRING, (UIntPtr)SYSMENU_RELOAD, "Обновить (F5)");
+                }
+            }
+            catch { }
+        }
+
+        public void SyncTopMostMenu(bool topMost)
+        {
+            TopMost = topMost;
+            try
+            {
+                if (IsHandleCreated)
+                {
+                    IntPtr hMenu = NativeMethods.GetSystemMenu(Handle, false);
+                    if (hMenu != IntPtr.Zero)
+                        NativeMethods.CheckMenuItem(hMenu, SYSMENU_TOPMOST, topMost ? NativeMethods.MF_CHECKED : NativeMethods.MF_UNCHECKED);
+                }
+            }
+            catch { }
+        }
+
+        protected override void OnKeyDown(KeyEventArgs e)
+        {
+            if (e.KeyCode == Keys.F5)
+            {
+                e.Handled = true;
+                var cb = ReloadRequested;
+                if (cb != null) cb();
+                return;
+            }
+            base.OnKeyDown(e);
+        }
+
+        protected override void WndProc(ref Message m)
+        {
+            if (m.Msg == NativeMethods.WM_SYSCOMMAND)
+            {
+                int cmd = m.WParam.ToInt32() & 0xFFF0;
+                if (cmd == SYSMENU_DOCK) { var cb = DockRequested; if (cb != null) cb(); return; }
+                if (cmd == SYSMENU_TOPMOST) { var cb = ToggleTopMostRequested; if (cb != null) cb(); return; }
+                if (cmd == SYSMENU_RELOAD) { var cb = ReloadRequested; if (cb != null) cb(); return; }
+            }
+            base.WndProc(ref m);
+        }
+    }
+
+    public class FluxerModule : IDeskLiteModule
+    {
+        private const int HK_POPOUT = 3101;
+        private const string OFFICIAL_URL = "https://web.fluxer.app";
+
+        public string Id { get { return "fluxer"; } }
+        public bool IsBusyPreventingClose { get { return false; } }
+
+        private IModuleHost _host;
+        private AppSettings _s;
+        private GlobalVoiceLayer _voiceLayer;
+        private WebView2 _wv;
+        private NativeAppPopoutForm _popForm;
+        private Panel _popBody;
+        private Icon _appIcon;
+        private LocalDpiBypassProxy _dpiProxy;
+        private bool _usingVpnTun;
+        private int _crashCount;
+        private DateTime _crashWindowStart = DateTime.MinValue;
+
+        private bool _initialized;
+        private bool _initializing;
+        private bool _poppedOut;
+        private bool _tabActive;
+        private bool _settingsOpen;
+        private bool _proxyActuallyUsed;
+        private string _statusText = "Готов к запуску (0 МБ ОЗУ)";
+        private string _currentUrl = "";
+
+        // Config
+        private string _serverUrl = OFFICIAL_URL;
+        private string _popHotkey = "Ctrl+Alt+F";
+        private string _muteHotkey = "Off";
+        private string _deafenHotkey = "Off";
+        private string _pttHotkey = "Off";
+        private bool _themeSync = true;
+        private bool _keepAliveInTray = true;
+        private bool _alwaysOnTop = false;
+        private bool _autoStartBg = false;
+        private int _zoomPct = 85;
+        private int _proxyMode = 1; // 0=DPI Bypass (auto-TUN if VPN on), 1=Auto DeskLite VPN TUN -> DPI Bypass, 2=Custom, 3=Direct
+        private string _customProxy = "";
+        private int _winX = -1, _winY = -1, _winW = 1180, _winH = 760;
+
+        // Last reported viewport bounds in CSS coords
+        private double _vpX, _vpY, _vpW, _vpH, _vpVw, _vpVh;
+        private bool _hasVp;
+
+        public void Initialize(IModuleHost host)
+        {
+            _host = host;
+            _s = host.Settings;
+            LoadConfig();
+
+            _host.RunOnUiThread(() =>
+            {
+                _voiceLayer = new GlobalVoiceLayer(() => _wv, TogglePopoutHotkey);
+                RegisterHotkey();
+                if (_autoStartBg)
+                    EnsureWebViewStartedAsync();
+            });
+        }
+
+        private void LoadConfig()
+        {
+            var cfg = _host.LoadModuleConfig(Id);
+            if (cfg.ContainsKey("serverUrl")) { var u = Convert.ToString(cfg["serverUrl"]); if (!string.IsNullOrWhiteSpace(u)) _serverUrl = u.Trim(); }
+            if (cfg.ContainsKey("popHotkey")) _popHotkey = Convert.ToString(cfg["popHotkey"]) ?? "Ctrl+Alt+F";
+            if (cfg.ContainsKey("muteHotkey")) _muteHotkey = Convert.ToString(cfg["muteHotkey"]) ?? "Off";
+            if (cfg.ContainsKey("deafenHotkey")) _deafenHotkey = Convert.ToString(cfg["deafenHotkey"]) ?? "Off";
+            if (cfg.ContainsKey("pttHotkey")) _pttHotkey = Convert.ToString(cfg["pttHotkey"]) ?? "Off";
+            if (cfg.ContainsKey("themeSync")) try { _themeSync = Convert.ToBoolean(cfg["themeSync"]); } catch { }
+            if (cfg.ContainsKey("keepAliveInTray")) try { _keepAliveInTray = Convert.ToBoolean(cfg["keepAliveInTray"]); } catch { }
+            if (cfg.ContainsKey("alwaysOnTop")) try { _alwaysOnTop = Convert.ToBoolean(cfg["alwaysOnTop"]); } catch { }
+            if (cfg.ContainsKey("autoStartBg")) try { _autoStartBg = Convert.ToBoolean(cfg["autoStartBg"]); } catch { }
+            if (cfg.ContainsKey("zoomPct")) try { _zoomPct = Math.Max(65, Math.Min(120, Convert.ToInt32(cfg["zoomPct"]))); } catch { }
+            if (cfg.ContainsKey("proxyMode")) try { _proxyMode = Convert.ToInt32(cfg["proxyMode"]); } catch { }
+            if (cfg.ContainsKey("customProxy")) _customProxy = Convert.ToString(cfg["customProxy"]) ?? "";
+            if (cfg.ContainsKey("winX")) try { _winX = Convert.ToInt32(cfg["winX"]); } catch { }
+            if (cfg.ContainsKey("winY")) try { _winY = Convert.ToInt32(cfg["winY"]); } catch { }
+            if (cfg.ContainsKey("winW")) try { _winW = Math.Max(640, Convert.ToInt32(cfg["winW"])); } catch { }
+            if (cfg.ContainsKey("winH")) try { _winH = Math.Max(480, Convert.ToInt32(cfg["winH"])); } catch { }
+        }
+
+        private void SaveConfig()
+        {
+            _host.SaveModuleConfig(Id, new Dictionary<string, object>
+            {
+                { "serverUrl", _serverUrl },
+                { "popHotkey", _popHotkey },
+                { "muteHotkey", _muteHotkey },
+                { "deafenHotkey", _deafenHotkey },
+                { "pttHotkey", _pttHotkey },
+                { "themeSync", _themeSync },
+                { "keepAliveInTray", _keepAliveInTray },
+                { "alwaysOnTop", _alwaysOnTop },
+                { "autoStartBg", _autoStartBg },
+                { "zoomPct", _zoomPct },
+                { "proxyMode", _proxyMode },
+                { "customProxy", _customProxy },
+                { "winX", _winX }, { "winY", _winY }, { "winW", _winW }, { "winH", _winH }
+            });
+        }
+
+        private void RegisterHotkey()
+        {
+            if (_voiceLayer == null) return;
+            _voiceLayer.ApplyHotkeys(_popHotkey, _muteHotkey, _deafenHotkey, _pttHotkey);
+        }
+
+        private static bool IsLocalProxyPortOpen(int port)
+        {
+            try
+            {
+                using (var tc = new TcpClient())
+                {
+                    var ar = tc.BeginConnect("127.0.0.1", port, null, null);
+                    if (ar.AsyncWaitHandle.WaitOne(180))
+                    {
+                        tc.EndConnect(ar);
+                        return true;
+                    }
+                }
+            }
+            catch { }
+            return false;
+        }
+
+        private string StartDpiBypass()
+        {
+            if (_dpiProxy == null) _dpiProxy = new LocalDpiBypassProxy();
+            if (_dpiProxy.EnsureStarted())
+            {
+                _proxyActuallyUsed = true;
+                return _dpiProxy.ProxyUrl;
+            }
+            _proxyActuallyUsed = false;
+            return "";
+        }
+
+        private string ResolveProxyArg()
+        {
+            _usingVpnTun = false;
+            bool vpnUp = IsLocalProxyPortOpen(10808);
+            if ((_proxyMode == 0 || _proxyMode == 1) && vpnUp)
+            {
+                _usingVpnTun = true;
+                _proxyActuallyUsed = true;
+                return ""; // Direct into sing-box TUN (TCP + WebRTC UDP)
+            }
+            if (_proxyMode == 0 || _proxyMode == 1)
+            {
+                return StartDpiBypass();
+            }
+            if (_proxyMode == 2 && !string.IsNullOrWhiteSpace(_customProxy))
+            {
+                _proxyActuallyUsed = true;
+                return _customProxy.Trim();
+            }
+            _proxyActuallyUsed = false;
+            return "";
+        }
+
+        private static Icon BuildFluxerAppIcon()
+        {
+            try
+            {
+                using (var bmp = new Bitmap(32, 32))
+                using (var g = Graphics.FromImage(bmp))
+                {
+                    g.SmoothingMode = System.Drawing.Drawing2D.SmoothingMode.AntiAlias;
+                    using (var bg = new SolidBrush(Color.FromArgb(99, 102, 241)))
+                        g.FillEllipse(bg, 1, 1, 30, 30);
+                    using (var pen = new Pen(Color.White, 2.2f))
+                    {
+                        g.DrawArc(pen, 8, 8, 16, 14, 180, 270);
+                        g.DrawLine(pen, 11, 21, 9, 25);
+                        g.DrawLine(pen, 9, 25, 15, 22);
+                    }
+                    using (var dot = new SolidBrush(Color.FromArgb(118, 224, 92)))
+                        g.FillEllipse(dot, 13.5f, 13.0f, 5.0f, 5.0f);
+                    IntPtr hIcon = bmp.GetHicon();
+                    try
+                    {
+                        using (var tmp = Icon.FromHandle(hIcon))
+                            return (Icon)tmp.Clone();
+                    }
+                    finally { NativeMethods.DestroyIcon(hIcon); }
+                }
+            }
+            catch { return AssetManager.AppIcon; }
+        }
+
+        private Color GetCaptionColor()
+        {
+            if (!_themeSync) return Color.FromArgb(24, 26, 32);
+            int theme = _s.AppSurfaceTheme; // 0=Graphite, 1=OLED, 2=Slate
+            if (theme == 1) return Color.FromArgb(5, 6, 8);
+            if (theme == 2) return Color.FromArgb(13, 19, 28);
+            return Color.FromArgb(11, 13, 17);
+        }
+
+        private string GetOnlineStatusText()
+        {
+            if (_usingVpnTun) return "Онлайн (DeskLite VPN TUN)";
+            if (_proxyActuallyUsed) return "Онлайн (DPI Bypass / прокси)";
+            return "Онлайн";
+        }
+
+        private string NormalizeServerUrl(string raw)
+        {
+            if (string.IsNullOrWhiteSpace(raw)) return OFFICIAL_URL;
+            string u = raw.Trim();
+            if (!u.StartsWith("http://", StringComparison.OrdinalIgnoreCase) &&
+                !u.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                u = "https://" + u;
+            return u;
+        }
+
+        private async void EnsureWebViewStartedAsync()
+        {
+            if (_initialized || _initializing) { UpdatePlacement(); return; }
+            _initializing = true;
+            _statusText = "Запуск Fluxer...";
+            PushState();
+
+            try
+            {
+                WebViewBootstrap.EnsureNativeLoader();
+                string dataDir = Path.Combine(_host.DataDir, "webview_fluxer");
+                Directory.CreateDirectory(dataDir);
+
+                // Disable ECH / HTTPS-SVCB / QUIC / PQ-Kyber + keep WebSocket/WebRTC alive when minimized to tray
+                var argSb = new StringBuilder(
+                    "--autoplay-policy=no-user-gesture-required " +
+                    "--force-webrtc-ip-handling-policy=default " +
+                    "--disable-quic " +
+                    "--js-flags=--max-old-space-size=512 " +
+                    "--renderer-process-limit=3 " +
+                    "--disable-background-timer-throttling " +
+                    "--disable-renderer-backgrounding " +
+                    "--disable-backgrounding-occluded-windows " +
+                    "--disable-background-networking " +
+                    "--disable-component-update " +
+                    "--disable-domain-reliability " +
+                    "--disable-sync " +
+                    "--disable-extensions " +
+                    "--disable-default-apps " +
+                    "--no-first-run " +
+                    "--disable-gpu-shader-disk-cache " +
+                    "--disable-features=EncryptedClientHello,UseDnsHttpsSvcb,UseDnsHttpsSvcbAlpn,UseTls13PostQuantumKeyAgreement,PostQuantumKyber");
+                string proxy = ResolveProxyArg();
+                if (!string.IsNullOrEmpty(proxy))
+                    argSb.Append(" --proxy-server=\"").Append(proxy).Append("\"");
+
+                var opts = new CoreWebView2EnvironmentOptions(argSb.ToString());
+                var env = await CoreWebView2Environment.CreateAsync(null, dataDir, opts);
+
+                if (_wv == null || _wv.IsDisposed)
+                {
+                    _wv = new WebView2
+                    {
+                        DefaultBackgroundColor = Color.FromArgb(11, 13, 17),
+                        Visible = false
+                    };
+                    // Park initially on always-alive HostForm so handle creation succeeds cleanly
+                    _host.HostForm.Controls.Add(_wv);
+                }
+
+                await _wv.EnsureCoreWebView2Async(env);
+                var c = _wv.CoreWebView2;
+                if (c == null) throw new Exception("CoreWebView2 не инициализирован");
+
+                c.Settings.IsStatusBarEnabled = false;
+                c.Settings.AreDefaultContextMenusEnabled = true;
+                c.Settings.AreDevToolsEnabled = false;
+                c.Settings.IsZoomControlEnabled = true;
+                _wv.ZoomFactor = _zoomPct / 100.0;
+
+                c.PermissionRequested += (s, e) =>
+                {
+                    if (e.PermissionKind == CoreWebView2PermissionKind.Microphone ||
+                        e.PermissionKind == CoreWebView2PermissionKind.Camera ||
+                        e.PermissionKind == CoreWebView2PermissionKind.Notifications ||
+                        e.PermissionKind == CoreWebView2PermissionKind.ClipboardRead ||
+                        e.PermissionKind == CoreWebView2PermissionKind.UnknownPermission)
+                    {
+                        e.State = CoreWebView2PermissionState.Allow;
+                    }
+                };
+
+                c.NewWindowRequested += (s, e) =>
+                {
+                    try
+                    {
+                        string uri = e.Uri ?? "";
+                        if (uri.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+                            uri.StartsWith("https://", StringComparison.OrdinalIgnoreCase))
+                        {
+                            Uri target = new Uri(uri);
+                            Uri cur = new Uri(NormalizeServerUrl(_serverUrl));
+                            string host = target.Host.ToLowerInvariant();
+                            bool isAuthOrCaptcha = host.Contains("google.com") || host.Contains("cloudflare") ||
+                                                   host.Contains("hcaptcha") || host.Contains("turnstile") ||
+                                                   host.Contains("fluxer") || uri.IndexOf("oauth", StringComparison.OrdinalIgnoreCase) >= 0;
+                            if (!string.Equals(host, cur.Host, StringComparison.OrdinalIgnoreCase) && !isAuthOrCaptcha)
+                            {
+                                e.Handled = true;
+                                Process.Start(new ProcessStartInfo { FileName = uri, UseShellExecute = true });
+                            }
+                        }
+                    }
+                    catch { }
+                };
+
+                c.NavigationCompleted += (s, e) =>
+                {
+                    try
+                    {
+                        _currentUrl = c.Source ?? _serverUrl;
+                        if (_themeSync) InjectDeskLiteCss();
+                        _statusText = GetOnlineStatusText();
+                        PushState();
+                    }
+                    catch { }
+                };
+
+                c.DOMContentLoaded += (s, e) =>
+                {
+                    if (_themeSync) InjectDeskLiteCss();
+                };
+
+                c.ProcessFailed += (s, e) =>
+                {
+                    if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.BrowserProcessExited ||
+                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited ||
+                        e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessUnresponsive)
+                    {
+                        DateTime now = DateTime.UtcNow;
+                        if ((now - _crashWindowStart).TotalSeconds > 60)
+                        {
+                            _crashWindowStart = now;
+                            _crashCount = 0;
+                        }
+                        _crashCount++;
+                        if (_crashCount <= 3)
+                            RestartWebViewPreserveWindow("Fluxer перезапущен после сбоя WebView2");
+                    }
+                };
+
+                string url = NormalizeServerUrl(_serverUrl);
+                _currentUrl = url;
+                c.Navigate(url);
+
+                _initialized = true;
+                _initializing = false;
+                _statusText = GetOnlineStatusText();
+                UpdatePlacement();
+                PushState();
+                _host.RequestTrayRefresh();
+            }
+            catch (Exception ex)
+            {
+                _initializing = false;
+                _statusText = "Ошибка запуска: " + ex.Message;
+                PushState();
+            }
+        }
+
+        private void InjectDeskLiteCss()
+        {
+            if (_wv == null || _wv.IsDisposed || _wv.CoreWebView2 == null) return;
+            try
+            {
+                string accent = string.IsNullOrWhiteSpace(_s.AppAccentHex) ? "#76E05C" : _s.AppAccentHex;
+                int theme = _s.AppSurfaceTheme; // 0=Graphite, 1=OLED, 2=Slate
+                string bg0 = theme == 1 ? "#050608" : (theme == 2 ? "#0d131c" : "#0b0d11");
+                string bg1 = theme == 1 ? "#090b0f" : (theme == 2 ? "#111926" : "#11141a");
+                string bg2 = theme == 1 ? "#0f1218" : (theme == 2 ? "#172233" : "#161b23");
+                string brd = theme == 1 ? "rgba(255,255,255,0.065)" : "rgba(255,255,255,0.085)";
+                string css =
+                    ":root,html,body,[data-theme],.theme-dark{" +
+                    "--background-primary:" + bg1 + "!important;" +
+                    "--background-secondary:" + bg0 + "!important;" +
+                    "--background-secondary-alt:" + bg0 + "!important;" +
+                    "--background-tertiary:" + bg0 + "!important;" +
+                    "--background-floating:" + bg2 + "!important;" +
+                    "--channeltextarea-background:" + bg2 + "!important;" +
+                    "--bg-primary:" + bg1 + "!important;" +
+                    "--bg-secondary:" + bg0 + "!important;" +
+                    "--bg-tertiary:" + bg0 + "!important;" +
+                    "--surface-primary:" + bg1 + "!important;" +
+                    "--surface-secondary:" + bg2 + "!important;" +
+                    "--brand-experiment:" + accent + "!important;" +
+                    "--accent:" + accent + "!important;" +
+                    "--border-subtle:" + brd + "!important;" +
+                    "}" +
+                    "html,body,#root,#app{background-color:" + bg0 + "!important;}" +
+                    "aside,nav,[class*='sidebar'],[class*='Sidebar'],[class*='guilds'],[class*='Guilds']{background-color:" + bg0 + "!important;border-color:" + brd + "!important;}" +
+                    "main,[class*='chat'],[class*='Chat'],[class*='content'],[class*='Content']{background-color:" + bg1 + "!important;}" +
+                    "header,[class*='header'],[class*='Header'],[class*='panels'],[class*='Panels']{background-color:" + bg0 + "!important;border-color:" + brd + "!important;}" +
+                    "::-webkit-scrollbar{width:6px!important;height:6px!important}" +
+                    "::-webkit-scrollbar-track{background:transparent!important}" +
+                    "::-webkit-scrollbar-thumb{background:rgba(255,255,255,0.14)!important;border-radius:99px!important}" +
+                    "::-webkit-scrollbar-thumb:hover{background:" + accent + "!important}" +
+                    "::selection{background:" + accent + "44!important}";
+                string js =
+                    "(function(){var id='desklite-theme-sync';var el=document.getElementById(id);" +
+                    "if(!el){el=document.createElement('style');el.id=id;(document.head||document.documentElement).appendChild(el);}" +
+                    "el.textContent=" + JsStr(css) + ";})();";
+                _wv.CoreWebView2.ExecuteScriptAsync(js);
+            }
+            catch { }
+        }
+
+        private void RemoveDeskLiteCss()
+        {
+            if (_wv == null || _wv.IsDisposed || _wv.CoreWebView2 == null) return;
+            try
+            {
+                _wv.CoreWebView2.ExecuteScriptAsync("var e=document.getElementById('desklite-theme-sync');if(e)e.remove();");
+            }
+            catch { }
+        }
+
+        private static string JsStr(string s)
+        {
+            return "\"" + (s ?? "").Replace("\\", "\\\\").Replace("\"", "\\\"").Replace("\r", "").Replace("\n", "") + "\"";
+        }
+
+        private void WakeWebViewMemory()
+        {
+            try
+            {
+                if (_wv != null && !_wv.IsDisposed && _wv.CoreWebView2 != null)
+                {
+                    if (_wv.CoreWebView2.IsSuspended) _wv.CoreWebView2.Resume();
+                    _wv.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Normal;
+                }
+            }
+            catch { }
+        }
+
+        private void ParkWebView()
+        {
+            if (_wv == null || _wv.IsDisposed) return;
+            try
+            {
+                _wv.Visible = false;
+                if (_wv.Parent != _host.HostForm)
+                {
+                    if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                    _wv.Dock = DockStyle.None;
+                    _wv.Bounds = new Rectangle(0, 0, 1, 1);
+                    _host.HostForm.Controls.Add(_wv);
+                }
+                if (_wv.CoreWebView2 != null)
+                {
+                    // Gentle memory trim only — never suspend WebView2 so voice & WebSocket never drop
+                    _wv.CoreWebView2.MemoryUsageTargetLevel = CoreWebView2MemoryUsageTargetLevel.Low;
+                }
+            }
+            catch { }
+        }
+
+        private void UpdatePlacement()
+        {
+            if (_wv == null || _wv.IsDisposed) return;
+
+            if (_poppedOut && _popForm != null && !_popForm.IsDisposed && _popBody != null)
+            {
+                WakeWebViewMemory();
+                if (_wv.Parent != _popBody)
+                {
+                    if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                    _wv.Dock = DockStyle.Fill;
+                    _popBody.Controls.Add(_wv);
+                }
+                _wv.Visible = true;
+                _wv.BringToFront();
+                return;
+            }
+
+            Form uiForm = _host.GetSharedData("core.uiForm") as Form;
+            if (_tabActive && !_settingsOpen && _hasVp && uiForm != null && !uiForm.IsDisposed && uiForm.Visible && _vpW > 40 && _vpH > 40 && _vpVw > 0 && _vpVh > 0)
+            {
+                WakeWebViewMemory();
+                double sx = (double)uiForm.ClientSize.Width / _vpVw;
+                double sy = (double)uiForm.ClientSize.Height / _vpVh;
+                int px = (int)Math.Round(_vpX * sx) + 1;
+                int py = (int)Math.Round(_vpY * sy) + 1;
+                int pw = Math.Max(40, (int)Math.Round(_vpW * sx) - 2);
+                int ph = Math.Max(40, (int)Math.Round(_vpH * sy) - 2);
+
+                if (_wv.Parent != uiForm)
+                {
+                    if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                    _wv.Dock = DockStyle.None;
+                    uiForm.Controls.Add(_wv);
+                }
+                _wv.Bounds = new Rectangle(px, py, pw, ph);
+                _wv.Visible = true;
+                _wv.BringToFront();
+            }
+            else
+            {
+                ParkWebView();
+            }
+        }
+
+        private void TogglePopoutHotkey()
+        {
+            if (_poppedOut && _popForm != null && !_popForm.IsDisposed)
+            {
+                IntPtr fg = NativeMethods.GetForegroundWindow();
+                if (_popForm.Visible && _popForm.WindowState != FormWindowState.Minimized && fg == _popForm.Handle)
+                {
+                    DockBackFromPopout();
+                }
+                else
+                {
+                    if (_popForm.WindowState == FormWindowState.Minimized) _popForm.WindowState = FormWindowState.Normal;
+                    _popForm.Show();
+                    _popForm.BringToFront();
+                    _popForm.Activate();
+                    NativeMethods.SetForegroundWindow(_popForm.Handle);
+                }
+            }
+            else
+            {
+                OpenPopoutWindow();
+            }
+        }
+
+        private void OpenPopoutWindow()
+        {
+            _host.RunOnUiThread(() =>
+            {
+                if (!_initialized && !_initializing)
+                    EnsureWebViewStartedAsync();
+
+                if (_popForm != null && !_popForm.IsDisposed)
+                {
+                    _poppedOut = true;
+                    UpdatePlacement();
+                    if (_popForm.WindowState == FormWindowState.Minimized) _popForm.WindowState = FormWindowState.Normal;
+                    _popForm.Show();
+                    _popForm.Activate();
+                    NativeMethods.SetForegroundWindow(_popForm.Handle);
+                    PushState();
+                    return;
+                }
+
+                if (_appIcon == null) _appIcon = BuildFluxerAppIcon();
+                Color capCol = GetCaptionColor();
+
+                _popForm = new NativeAppPopoutForm(capCol)
+                {
+                    Text = "Fluxer",
+                    Icon = _appIcon,
+                    BackColor = capCol,
+                    ForeColor = Color.White,
+                    MinimumSize = new Size(560, 420),
+                    Size = new Size(_winW, _winH),
+                    TopMost = _alwaysOnTop,
+                    StartPosition = (_winX >= -3000 && _winY >= -3000 && _winX != -1) ? FormStartPosition.Manual : FormStartPosition.CenterScreen
+                };
+                if (_popForm.StartPosition == FormStartPosition.Manual)
+                    _popForm.Location = new Point(_winX, _winY);
+
+                _popBody = new Panel { Dock = DockStyle.Fill, BackColor = capCol };
+                _popForm.Controls.Add(_popBody);
+
+                _popForm.DockRequested += () => DockBackFromPopout();
+                _popForm.ToggleTopMostRequested += () =>
+                {
+                    _alwaysOnTop = !_alwaysOnTop;
+                    if (_popForm != null && !_popForm.IsDisposed) _popForm.SyncTopMostMenu(_alwaysOnTop);
+                    SaveConfig();
+                    PushState();
+                };
+                _popForm.ReloadRequested += () => ReloadOrSwitchTransport();
+
+                _popForm.ResizeEnd += (s, e) => SavePopBounds();
+                _popForm.FormClosing += (s, e) =>
+                {
+                    SavePopBounds();
+                    _poppedOut = false;
+                    // Detach live WebView2 BEFORE popForm disposes so voice call never drops!
+                    ParkWebView();
+                    _popForm = null;
+                    _popBody = null;
+                    UpdatePlacement();
+                    PushState();
+                    _host.RequestTrayRefresh();
+                };
+
+                _poppedOut = true;
+                _popForm.Show();
+                UpdatePlacement();
+                _popForm.Activate();
+                NativeMethods.SetForegroundWindow(_popForm.Handle);
+                PushState();
+                _host.RequestTrayRefresh();
+            });
+        }
+
+        private void SavePopBounds()
+        {
+            if (_popForm == null || _popForm.IsDisposed || _popForm.WindowState != FormWindowState.Normal) return;
+            _winX = _popForm.Location.X;
+            _winY = _popForm.Location.Y;
+            _winW = _popForm.Size.Width;
+            _winH = _popForm.Size.Height;
+            SaveConfig();
+        }
+
+        private void ReloadOrSwitchTransport()
+        {
+            _host.RunOnUiThread(() =>
+            {
+                if (!_initialized)
+                {
+                    EnsureWebViewStartedAsync();
+                    return;
+                }
+                bool vpnUp = IsLocalProxyPortOpen(10808);
+                bool needSwitch = (_proxyMode == 0 || _proxyMode == 1) && (vpnUp != _usingVpnTun);
+                if (needSwitch)
+                {
+                    RestartWebViewPreserveWindow(vpnUp
+                        ? "Fluxer переключён на DeskLite VPN TUN"
+                        : "Fluxer переключён на встроенный DPI Bypass");
+                }
+                else
+                {
+                    try { if (_wv != null && _wv.CoreWebView2 != null) _wv.CoreWebView2.Reload(); } catch { }
+                }
+            });
+        }
+
+        private void RestartWebViewPreserveWindow(string toastMsg)
+        {
+            _host.RunOnUiThread(() =>
+            {
+                if (_wv != null)
+                {
+                    try
+                    {
+                        if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                        _wv.Dispose();
+                    }
+                    catch { }
+                    _wv = null;
+                }
+                _initialized = false;
+                _initializing = false;
+                EnsureWebViewStartedAsync();
+                if (!string.IsNullOrEmpty(toastMsg))
+                    _host.PushToast(toastMsg);
+            });
+        }
+
+        private void DockBackFromPopout()
+        {
+            _host.RunOnUiThread(() =>
+            {
+                if (_popForm != null && !_popForm.IsDisposed)
+                {
+                    SavePopBounds();
+                    _poppedOut = false;
+                    ParkWebView();
+                    var f = _popForm;
+                    _popForm = null;
+                    _popBody = null;
+                    try { f.Close(); f.Dispose(); } catch { }
+                }
+                else
+                {
+                    _poppedOut = false;
+                }
+                UpdatePlacement();
+                PushState();
+                _host.RequestTrayRefresh();
+            });
+        }
+
+        private void UnloadWebView()
+        {
+            _host.RunOnUiThread(() =>
+            {
+                if (_popForm != null && !_popForm.IsDisposed)
+                {
+                    SavePopBounds();
+                    _poppedOut = false;
+                    ParkWebView();
+                    var f = _popForm; _popForm = null; _popBody = null;
+                    try { f.Close(); f.Dispose(); } catch { }
+                }
+                if (_wv != null)
+                {
+                    try
+                    {
+                        if (_wv.Parent != null) _wv.Parent.Controls.Remove(_wv);
+                        _wv.Dispose();
+                    }
+                    catch { }
+                    _wv = null;
+                }
+                _initialized = false;
+                _initializing = false;
+                _usingVpnTun = false;
+                _proxyActuallyUsed = false;
+                try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+                _statusText = "Выгружен (0 МБ ОЗУ)";
+                PushState();
+                _host.RequestTrayRefresh();
+            });
+        }
+
+        private void PushState() { _host.PushModuleState(Id, GetState()); }
+
+        public object GetState()
+        {
+            return new Dictionary<string, object>
+            {
+                { "running", _initialized },
+                { "starting", _initializing },
+                { "poppedOut", _poppedOut },
+                { "status", _statusText },
+                { "serverUrl", _serverUrl },
+                { "currentUrl", _currentUrl },
+                { "popHotkey", HotkeyUtil.FormatDisplay(_popHotkey) },
+                { "muteHotkey", HotkeyUtil.FormatDisplay(_muteHotkey) },
+                { "deafenHotkey", HotkeyUtil.FormatDisplay(_deafenHotkey) },
+                { "pttHotkey", HotkeyUtil.FormatDisplay(_pttHotkey) },
+                { "themeSync", _themeSync },
+                { "keepAliveInTray", _keepAliveInTray },
+                { "alwaysOnTop", _alwaysOnTop },
+                { "autoStartBg", _autoStartBg },
+                { "zoomPct", _zoomPct },
+                { "proxyMode", _proxyMode },
+                { "customProxy", _customProxy },
+                { "proxyActive", _proxyActuallyUsed },
+                { "vpnConnected", (_host.GetSharedData("vpn.connected") is bool) && (bool)_host.GetSharedData("vpn.connected") }
+            };
+        }
+
+        public List<QuickTileInfo> GetQuickTiles()
+        {
+            return new List<QuickTileInfo>
+            {
+                new QuickTileInfo
+                {
+                    Id = "fluxer",
+                    ModuleId = Id,
+                    Title = "Fluxer",
+                    StateText = _poppedOut ? "ОКНО" : (_initialized ? "ОНЛАЙН" : "ВЫКЛ"),
+                    MetaText = _poppedOut ? "В отдельном окне" : (_initialized ? ("Хоткей: " + HotkeyUtil.FormatDisplay(_popHotkey)) : "0 МБ • нажмите для запуска"),
+                    StyleClass = _initialized ? "active" : "",
+                    IconSvg = "<path d=\"M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z\"/>",
+                    ActionCmd = "quickToggle"
+                }
+            };
+        }
+
+        public string GetSidebarDotClass()
+        {
+            return (_initialized || _poppedOut) ? "on" : "off";
+        }
+
+        public List<HotkeyDisplayInfo> GetHotkeysSummary()
+        {
+            var list = new List<HotkeyDisplayInfo>();
+            if (!HotkeyUtil.IsOff(_popHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Fluxer — отдельное окно", HotkeyText = HotkeyUtil.FormatDisplay(_popHotkey) });
+            if (!HotkeyUtil.IsOff(_muteHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Fluxer — глобальный Mute", HotkeyText = HotkeyUtil.FormatDisplay(_muteHotkey) });
+            if (!HotkeyUtil.IsOff(_deafenHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Fluxer — глобальный Deafen", HotkeyText = HotkeyUtil.FormatDisplay(_deafenHotkey) });
+            if (!HotkeyUtil.IsOff(_pttHotkey))
+                list.Add(new HotkeyDisplayInfo { Label = "Fluxer — Push-to-Talk", HotkeyText = HotkeyUtil.FormatDisplay(_pttHotkey) });
+            return list;
+        }
+
+        public void OnCommand(string cmd, Dictionary<string, object> data)
+        {
+            switch (cmd)
+            {
+                case "quickToggle":
+                    _host.OpenModuleTab(Id);
+                    _host.RunOnUiThread(() => EnsureWebViewStartedAsync());
+                    break;
+                case "start":
+                    _host.RunOnUiThread(() => EnsureWebViewStartedAsync());
+                    break;
+                case "unload":
+                    UnloadWebView();
+                    _host.PushToast("Fluxer выгружен из памяти (0 МБ)");
+                    break;
+                case "reload":
+                    ReloadOrSwitchTransport();
+                    break;
+                case "popout":
+                    OpenPopoutWindow();
+                    break;
+                case "dock":
+                    DockBackFromPopout();
+                    break;
+                case "settingsMode":
+                    _settingsOpen = data != null && data.ContainsKey("open") && Convert.ToBoolean(data["open"]);
+                    _host.RunOnUiThread(UpdatePlacement);
+                    break;
+                case "bounds":
+                    if (data != null)
+                    {
+                        try
+                        {
+                            _vpX = Convert.ToDouble(data["x"]);
+                            _vpY = Convert.ToDouble(data["y"]);
+                            _vpW = Convert.ToDouble(data["w"]);
+                            _vpH = Convert.ToDouble(data["h"]);
+                            _vpVw = Convert.ToDouble(data["vw"]);
+                            _vpVh = Convert.ToDouble(data["vh"]);
+                            _hasVp = _vpW > 40 && _vpH > 40;
+                            bool active = data.ContainsKey("active") && Convert.ToBoolean(data["active"]);
+                            _tabActive = active;
+                            _host.RunOnUiThread(() =>
+                            {
+                                if (_tabActive && !_initialized && !_initializing && !_settingsOpen)
+                                    EnsureWebViewStartedAsync();
+                                else
+                                    UpdatePlacement();
+                            });
+                        }
+                        catch { }
+                    }
+                    break;
+                case "resetUrl":
+                    _serverUrl = OFFICIAL_URL;
+                    SaveConfig();
+                    _host.RunOnUiThread(() => { if (_initialized && _wv != null && _wv.CoreWebView2 != null) _wv.CoreWebView2.Navigate(OFFICIAL_URL); });
+                    PushState();
+                    _host.PushToast("Возвращён официальный сервер web.fluxer.app");
+                    break;
+                case "set":
+                    if (data != null && data.ContainsKey("key") && data.ContainsKey("value"))
+                    {
+                        string k = Convert.ToString(data["key"]);
+                        object v = data["value"];
+                        bool needRestartWv = false;
+                        switch (k)
+                        {
+                            case "serverUrl":
+                                _serverUrl = NormalizeServerUrl(Convert.ToString(v));
+                                _host.RunOnUiThread(() => { if (_initialized && _wv != null && _wv.CoreWebView2 != null) _wv.CoreWebView2.Navigate(_serverUrl); });
+                                break;
+                            case "popHotkey":
+                                _popHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "muteHotkey":
+                                _muteHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "deafenHotkey":
+                                _deafenHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "pttHotkey":
+                                _pttHotkey = Convert.ToString(v) ?? "Off";
+                                _host.RunOnUiThread(RegisterHotkey);
+                                break;
+                            case "themeSync":
+                                _themeSync = Convert.ToBoolean(v);
+                                _host.RunOnUiThread(() => { if (_themeSync) InjectDeskLiteCss(); else RemoveDeskLiteCss(); });
+                                break;
+                            case "keepAliveInTray": _keepAliveInTray = Convert.ToBoolean(v); break;
+                            case "autoStartBg": _autoStartBg = Convert.ToBoolean(v); break;
+                            case "zoomPct":
+                                _zoomPct = Math.Max(65, Math.Min(120, Convert.ToInt32(v)));
+                                _host.RunOnUiThread(() => { try { if (_wv != null && !_wv.IsDisposed) _wv.ZoomFactor = _zoomPct / 100.0; } catch { } });
+                                break;
+                            case "alwaysOnTop":
+                                _alwaysOnTop = Convert.ToBoolean(v);
+                                _host.RunOnUiThread(() =>
+                                {
+                                    if (_popForm != null && !_popForm.IsDisposed) _popForm.SyncTopMostMenu(_alwaysOnTop);
+                                });
+                                break;
+                            case "proxyMode":
+                                _proxyMode = Convert.ToInt32(v);
+                                needRestartWv = _initialized;
+                                break;
+                            case "customProxy":
+                                _customProxy = Convert.ToString(v) ?? "";
+                                if (_proxyMode == 2) needRestartWv = _initialized;
+                                break;
+                        }
+                        SaveConfig();
+                        PushState();
+                        if (needRestartWv)
+                            RestartWebViewPreserveWindow("Прокси Fluxer применён, переподключение...");
+                    }
+                    break;
+            }
+        }
+
+        public IEnumerable<ToolStripItem> BuildTrayItems()
+        {
+            string hk = HotkeyUtil.FormatDisplay(_popHotkey);
+            var item = new ToolStripMenuItem("Fluxer — отдельное окно (" + hk + ")") { Checked = _poppedOut };
+            item.Click += (s, e) => TogglePopoutHotkey();
+            return new ToolStripItem[] { item };
+        }
+
+        public void OnTelemetryTick(TelemetrySnapshot stats) { }
+        public void OnFastTick() { }
+
+        public void OnSystemEvent(string ev)
+        {
+            if (string.IsNullOrEmpty(ev)) return;
+            if (ev == "resume" || ev == "unlock")
+            {
+                _host.RunOnUiThread(RegisterHotkey);
+            }
+            else if (ev == "settingsClosing")
+            {
+                _tabActive = false;
+                _host.RunOnUiThread(() =>
+                {
+                    if (_poppedOut) return;
+                    if (_keepAliveInTray) ParkWebView();
+                    else UnloadWebView();
+                });
+            }
+            else if (ev == "settingsLayout" || ev == "settingsShown")
+            {
+                _host.RunOnUiThread(UpdatePlacement);
+            }
+            else if (ev == "settingsChanged")
+            {
+                _host.RunOnUiThread(() =>
+                {
+                    if (_themeSync) InjectDeskLiteCss();
+                    if (_popForm != null && !_popForm.IsDisposed)
+                    {
+                        Color capCol = GetCaptionColor();
+                        if (_popBody != null) _popBody.BackColor = capCol;
+                        _popForm.UpdateCaptionColor(capCol);
+                    }
+                });
+            }
+            else if (ev.StartsWith("tab:", StringComparison.OrdinalIgnoreCase))
+            {
+                _tabActive = string.Equals(ev, "tab:mod-" + Id, StringComparison.OrdinalIgnoreCase);
+                _host.RunOnUiThread(UpdatePlacement);
+            }
+        }
+
+        public bool HandleCliArgs(string[] args) { return false; }
+
+        public void Dispose()
+        {
+            try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+            _host.RunOnUiThread(() =>
+            {
+                try { if (_voiceLayer != null) { _voiceLayer.Dispose(); _voiceLayer = null; } } catch { }
+                UnloadWebView();
+                try { if (_appIcon != null && _appIcon != AssetManager.AppIcon) { _appIcon.Dispose(); _appIcon = null; } } catch { }
+            });
+        }
+    }
+}
