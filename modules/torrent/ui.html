@@ -372,7 +372,7 @@
   $('swTorSeed').onchange = e => send('set', { key: 'seedAfterComplete', value: e.target.checked });
   $('swTorAssoc').onchange = e => send('set', { key: 'assocOk', value: e.target.checked });
 
-  // Drag & drop .torrent file onto drop zone
+  // Drag & drop .torrent file onto drop zone (WebView2-compatible via FileReader base64)
   const dz = $('torDropZone');
   dz.ondragover = e => { e.preventDefault(); dz.classList.add('dragover'); };
   dz.ondragleave = () => dz.classList.remove('dragover');
@@ -381,8 +381,20 @@
     dz.classList.remove('dragover');
     if (e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files.length > 0) {
       const f = e.dataTransfer.files[0];
-      if (f.path) {
-        send('addInput', { input: f.path, preview: true });
+      if (f.size > 20 * 1024 * 1024) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const res = String(reader.result || '');
+        const comma = res.indexOf(',');
+        const b64 = comma >= 0 ? res.slice(comma + 1) : res;
+        if (b64) send('addTorrentBase64', { name: f.name || 'dropped.torrent', b64: b64, preview: true });
+      };
+      reader.readAsDataURL(f);
+    } else if (e.dataTransfer) {
+      const txt = (e.dataTransfer.getData('text/plain') || '').trim();
+      if (txt) {
+        $('txtTorUri').value = txt;
+        send('addInput', { input: txt, preview: false });
       }
     }
   };
@@ -428,7 +440,7 @@
     closePreview();
   };
 
-  M.onEvent('torrent', (ev, data) => {
+  function handleEvent(ev, data) {
     if (ev === 'clipboardText' && data && data.text) {
       $('txtTorUri').value = data.text;
     } else if (ev === 'preview' && data && data.files) {
@@ -461,7 +473,7 @@
       updatePreviewSummary();
       $('torPreviewModal').classList.add('open');
     }
-  });
+  }
 
   function renderItems(items) {
     const body = $('torListBody');
@@ -549,7 +561,7 @@
     });
   }
 
-  M.onState('torrent', d => {
+  function handleState(d) {
     if (!d) return;
     const hero = $('heroTor');
     hero.classList.remove('state-on', 'state-cyan', 'state-amber', 'state-danger');
@@ -592,6 +604,11 @@
     $('swTorAssoc').checked = !!d.assocOk;
 
     renderItems(d.items || []);
+  }
+
+  M.register('torrent', {
+    onState: handleState,
+    onEvent: handleEvent
   });
 })();
 </script>

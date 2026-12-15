@@ -185,17 +185,22 @@
     list.forEach(a => {
       const row = document.createElement('div');
       row.className = 'app-item';
-      const icoHtml = a.icon
-        ? '<img src="' + a.icon + '" style="width:28px;height:28px;border-radius:7px;object-fit:cover">'
-        : '<svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg>';
       row.innerHTML =
-        '<div class="app-ico">' + icoHtml + '</div>' +
+        '<div class="app-ico"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2.5"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>' +
         '<div class="app-info"><div class="app-name"></div><div class="app-pkg"></div></div>' +
         '<div class="app-actions">' +
           '<button class="btn btn-primary" data-run="1">Открыть</button>' +
           '<button class="btn" data-lnk="1" title="Создать ярлыки на Рабочий стол и в Пуск">Ярлыки</button>' +
           '<button class="btn btn-danger" data-del="1" title="Удалить">×</button>' +
         '</div>';
+      if (a.icon && typeof a.icon === 'string' && a.icon.startsWith('data:image/')) {
+        const icoBox = row.querySelector('.app-ico');
+        icoBox.textContent = '';
+        const img = document.createElement('img');
+        img.src = a.icon;
+        img.style.cssText = 'width:28px;height:28px;border-radius:7px;object-fit:cover';
+        icoBox.appendChild(img);
+      }
       row.querySelector('.app-name').textContent = a.label;
       row.querySelector('.app-pkg').textContent = a.pkg;
       row.querySelector('[data-run]').onclick = () => send('launchApp', { pkg: a.pkg });

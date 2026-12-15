@@ -674,13 +674,18 @@ namespace DeskLite
         private void ExtractZipClean(string zipPath, string destDir)
         {
             Directory.CreateDirectory(destDir);
+            string rootFull = Path.GetFullPath(destDir);
+            if (!rootFull.EndsWith(Path.DirectorySeparatorChar.ToString()))
+                rootFull += Path.DirectorySeparatorChar;
+
             using (var zip = ZipFile.OpenRead(zipPath))
             {
                 foreach (var entry in zip.Entries)
                 {
                     CheckCancel();
                     if (string.IsNullOrEmpty(entry.Name)) continue;
-                    string fullOut = Path.GetFullPath(Path.Combine(destDir, entry.FullName));
+                    string fullOut = Path.GetFullPath(Path.Combine(destDir, entry.FullName.Replace('/', Path.DirectorySeparatorChar)));
+                    if (!fullOut.StartsWith(rootFull, StringComparison.OrdinalIgnoreCase)) continue;
                     Directory.CreateDirectory(Path.GetDirectoryName(fullOut));
                     entry.ExtractToFile(fullOut, true);
                 }
@@ -1703,6 +1708,23 @@ namespace DeskLite
         {
             var h = ToastRequested;
             if (h != null) { try { h(msg); } catch { } }
+        }
+
+        public void StopForShutdown()
+        {
+            _disposed = true;
+            _cancelRequested = true;
+            var it = Interlocked.Exchange(ref _idleTimer, null);
+            if (it != null) { try { it.Dispose(); } catch { } }
+            try
+            {
+                StopAllScrcpyProcesses();
+                if (_emuProc != null && !_emuProc.HasExited)
+                {
+                    try { _emuProc.Kill(); } catch { }
+                }
+            }
+            catch { }
         }
 
         public void Dispose()

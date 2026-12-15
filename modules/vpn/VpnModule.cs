@@ -245,8 +245,11 @@ namespace DeskLite.Modules.Vpn
         public void OnFastTick() { }
         public void OnSystemEvent(string ev)
         {
-            if (ev == "shutdown" && _zapret != null && _zapret.IsRunning)
-                _zapret.StopForShutdown();
+            if (ev == "shutdown")
+            {
+                if (_zapret != null && _zapret.IsRunning) _zapret.StopForShutdown();
+                if (_vpn != null) _vpn.StopForShutdown();
+            }
         }
         public bool HandleCliArgs(string[] args) { return false; }
         public void Dispose()

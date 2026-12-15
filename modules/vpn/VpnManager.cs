@@ -1475,6 +1475,15 @@ namespace DeskLite
             if (cb != null) { try { cb(); } catch { } }
         }
 
+        public void StopForShutdown()
+        {
+            _stop = true;
+            _userDisconnected = true;
+            _isConnected = false;
+            _isConnecting = false;
+            StopSingBoxProcessOnly();
+        }
+
         public void Dispose()
         {
             _stop = true;

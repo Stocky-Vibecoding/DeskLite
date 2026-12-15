@@ -205,6 +205,15 @@ namespace DeskLite.Modules.Torrent
                         _mgr.AddTorrentOrMagnetAsync(input, preview);
                     }
                     break;
+                case "addTorrentBase64":
+                    if (data != null && data.ContainsKey("b64"))
+                    {
+                        string name = data.ContainsKey("name") ? Convert.ToString(data["name"] ?? "") : "dropped.torrent";
+                        string b64 = Convert.ToString(data["b64"] ?? "");
+                        bool preview = !data.ContainsKey("preview") || Convert.ToBoolean(data["preview"]);
+                        _mgr.AddTorrentBase64Async(name, b64, preview);
+                    }
+                    break;
                 case "pasteClipboard":
                     _host.RunOnUiThread(() =>
                     {
@@ -258,7 +267,8 @@ namespace DeskLite.Modules.Torrent
                 case "openItem":
                     if (data != null && data.ContainsKey("path"))
                     {
-                        string p = Convert.ToString(data["path"] ?? "");
+                        string p = (Convert.ToString(data["path"] ?? "") ?? "").Trim();
+                        if (p.IndexOfAny(new[] { '"', '\r', '\n' }) >= 0) break;
                         try
                         {
                             if (File.Exists(p))

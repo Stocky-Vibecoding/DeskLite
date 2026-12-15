@@ -407,7 +407,7 @@ namespace DeskLite.Modules.Torrent
                 if (!File.Exists(SessionPath))
                     File.WriteAllText(SessionPath, "", new UTF8Encoding(false));
 
-                Directory.CreateDirectory(DownloadDir);
+                EnsureDownloadDir();
                 Directory.CreateDirectory(MetaDir);
 
                 int rpcPort = PickFreeLoopbackPort();
@@ -600,6 +600,47 @@ namespace DeskLite.Modules.Torrent
                     PollOnce();
                 }
                 catch { }
+            });
+        }
+
+        private void EnsureDownloadDir()
+        {
+            try
+            {
+                if (!string.IsNullOrWhiteSpace(DownloadDir))
+                {
+                    Directory.CreateDirectory(DownloadDir);
+                    return;
+                }
+            }
+            catch { }
+            string fallback = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "Downloads");
+            DownloadDir = fallback;
+            try { Directory.CreateDirectory(DownloadDir); } catch { }
+        }
+
+        public void AddTorrentBase64Async(string fileName, string base64Data, bool preferFilePicker)
+        {
+            if (string.IsNullOrWhiteSpace(base64Data)) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    byte[] raw = Convert.FromBase64String(base64Data.Trim());
+                    if (raw == null || raw.Length == 0 || raw.Length > 20 * 1024 * 1024) return;
+                    Directory.CreateDirectory(MetaDir);
+                    string safeName = Path.GetFileName(string.IsNullOrWhiteSpace(fileName) ? "dropped.torrent" : fileName);
+                    if (!safeName.EndsWith(".torrent", StringComparison.OrdinalIgnoreCase)) safeName += ".torrent";
+                    string tmpPath = Path.Combine(MetaDir, "drop_" + Guid.NewGuid().ToString("N") + ".torrent");
+                    File.WriteAllBytes(tmpPath, raw);
+                    AddTorrentOrMagnetAsync(tmpPath, preferFilePicker);
+                }
+                catch (Exception ex)
+                {
+                    _lastError = ex.Message;
+                    if (ToastRequested != null) ToastRequested("Не удалось прочитать .torrent файл");
+                    Notify();
+                }
             });
         }
 

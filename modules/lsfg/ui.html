@@ -754,11 +754,12 @@
     list.forEach(p => {
       const card = document.createElement('div');
       card.className = 'pcard';
-      const modeLbl = p.frameGen === 0 ? 'OFF' : (p.frameGen === 2 ? ('LSFG 2 x' + p.multiplier) : (p.mode3 === 1 ? ('LSFG 3 Адапт. ' + p.targetFps) : ('LSFG 3 x' + p.multiplier)));
+      const modeLbl = p.frameGen === 0 ? 'OFF' : (p.frameGen === 2 ? ('LSFG 2 x' + (Number(p.multiplier) || 2)) : (p.mode3 === 1 ? ('LSFG 3 Адапт. ' + (Number(p.targetFps) || 60)) : ('LSFG 3 x' + (Number(p.multiplier) || 2))));
       card.innerHTML =
-        '<div class="pcard-top"><div><div class="pcard-name"></div><div class="pcard-tag"></div></div><span class="pcard-badge">' + modeLbl + '</span></div>' +
-        '<div class="pcard-specs">Flow <b>' + p.flowScale + '%</b> • ' + (p.performance ? 'Perf' : 'Bal') + '</div>' +
+        '<div class="pcard-top"><div><div class="pcard-name"></div><div class="pcard-tag"></div></div><span class="pcard-badge"></span></div>' +
+        '<div class="pcard-specs">Flow <b>' + (Number(p.flowScale) || 50) + '%</b> • ' + (p.performance ? 'Perf' : 'Bal') + '</div>' +
         '<div class="pcard-foot"><button class="btn btn-primary" data-apply="1" style="flex:1;height:28px;font-size:12px">Применить</button><button class="btn btn-ico" data-edit="1" style="width:28px;height:28px">✎</button><button class="btn btn-danger btn-ico" data-del="1" style="width:28px;height:28px">×</button></div>';
+      card.querySelector('.pcard-badge').textContent = modeLbl;
       card.querySelector('.pcard-name').textContent = p.name;
       card.querySelector('.pcard-tag').textContent = p.tag || '';
       card.querySelector('[data-apply]').onclick = () => send('applyProfile', { id: p.id });

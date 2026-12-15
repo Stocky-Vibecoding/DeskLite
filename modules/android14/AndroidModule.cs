@@ -307,7 +307,11 @@ namespace DeskLite.Modules.Android14
 
         public void OnTelemetryTick(TelemetrySnapshot stats) { }
         public void OnFastTick() { }
-        public void OnSystemEvent(string ev) { if (ev == "settingsChanged") _mgr.OnSettingsChanged(); }
+        public void OnSystemEvent(string ev)
+        {
+            if (ev == "settingsChanged") _mgr.OnSettingsChanged();
+            else if (ev == "shutdown" && _mgr != null) _mgr.StopForShutdown();
+        }
 
         public bool HandleCliArgs(string[] args)
         {

@@ -1035,6 +1035,11 @@ namespace DeskLite.Modules.Fluxer
         public void OnSystemEvent(string ev)
         {
             if (string.IsNullOrEmpty(ev)) return;
+            if (ev == "shutdown")
+            {
+                try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+                return;
+            }
             if (ev == "resume" || ev == "unlock")
             {
                 _host.RunOnUiThread(RegisterHotkey);

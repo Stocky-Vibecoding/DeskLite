@@ -21,11 +21,11 @@ namespace DeskLite
     }
 
     // All-in-one Voice Chat Router for GTA 5 & Steam isolation:
-    // - Built-in Windows 10/11 Bluetooth A2DP Sink receiver (phone audio -> default headphones L90)
+    // - Built-in Windows 10/11 Bluetooth A2DP Sink receiver (phone audio -> default headphones)
     // - Isolated Windows 11 Process Loopback capture of the Audiosrv Bluetooth stream (zero game/Steam leak)
-    // - Shared-mode WASAPI capture of physical mic (L90) -> Render to VB-Audio Virtual Cable (GTA 5 input)
+    // - Shared-mode WASAPI capture of physical mic -> Render to VB-Audio Virtual Cable (GTA 5 input)
     // - Instant Hotkey switching (Toggle or Hold) + Hardware-Scancode Auto-PTT for GTA 5
-    // - Embedded VB-Cable driver pack installer inside DeskLite.exe (preserves default L90 endpoints)
+    // - Embedded VB-Cable driver pack installer inside DeskLite.exe (preserves default audio endpoints)
     public class VoiceChatRouter : IDisposable
     {
         private const string VBCABLE_RES_NAME = "VBCABLE_Driver_Pack45.zip";
@@ -1010,7 +1010,7 @@ namespace DeskLite
                     }
                 }
 
-                // 3. Direct Bluetooth A2DP SNK Capture + Direct WASAPI Render to Headphones (fixes 8ch L90 silence & decouples volumes)
+                // 3. Direct Bluetooth A2DP SNK Capture + Direct WASAPI Render to Headphones (fixes multi-channel headset silence & decouples volumes)
                 uint hpBufFrames = 0;
                 _usingDirectA2dp = false;
                 if (_btConnected)
@@ -1042,7 +1042,7 @@ namespace DeskLite
                                 }
                             }
 
-                            // Open default render headphones (e.g. Наушники (L90), NOT VB-Cable)
+                            // Open default render headphones (default headphones, NOT VB-Cable)
                             if (phoneCap != null)
                             {
                                 var en = (IMMDeviceEnumerator)new MMDeviceEnumeratorClass();
@@ -1114,7 +1114,7 @@ namespace DeskLite
 
                 var micRing = new FloatRing(48000 * 2 / 4);     // 250ms capacity
                 var phoneRing = new FloatRing(48000 * 2 / 4);   // 250ms capacity (to GTA chat)
-                var phoneHpRing = new FloatRing(48000 * 2 / 4); // 250ms capacity (to L90 headphones)
+                var phoneHpRing = new FloatRing(48000 * 2 / 4); // 250ms capacity (to default headphones)
                 float[] tmpCap = new float[16384];
                 float[] micChunk = new float[8192];
                 float[] phChunk = new float[8192];
@@ -1175,7 +1175,7 @@ namespace DeskLite
                         }
                     }
 
-                    // 1) Feed Direct Bluetooth Phone -> Headphones (L90), data-driven so no zero-gaps!
+                    // 1) Feed Direct Bluetooth Phone -> Headphones, data-driven so no zero-gaps!
                     if (_usingDirectA2dp && hpClient != null && hpRen != null)
                     {
                         uint hpPad;

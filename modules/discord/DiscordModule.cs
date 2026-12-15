@@ -1080,6 +1080,12 @@ namespace DeskLite.Modules.Discord
         public void OnSystemEvent(string ev)
         {
             if (string.IsNullOrEmpty(ev)) return;
+            if (ev == "shutdown")
+            {
+                try { if (_dpiProxy != null) { _dpiProxy.Dispose(); _dpiProxy = null; } } catch { }
+                try { if (_isoProxy != null) { _isoProxy.Dispose(); _isoProxy = null; } } catch { }
+                return;
+            }
             if (ev == "resume" || ev == "unlock")
             {
                 _host.RunOnUiThread(RegisterHotkey);
