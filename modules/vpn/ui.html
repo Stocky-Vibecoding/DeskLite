@@ -164,18 +164,42 @@
     const q = ($('txtVpnSearch').value || '').trim().toLowerCase();
     const list = $('vpnServerList');
     list.innerHTML = '';
+    const allNodes = (d.nodes || []).slice();
+    const liveCount = allNodes.filter(n => n.ping > 0).length;
+    const titleEl = $('vpnServerModal').querySelector('.srv-modal-title');
+    if (titleEl) {
+      titleEl.textContent = liveCount > 0
+        ? ('Серверы VPN • онлайн ' + liveCount + ' из ' + allNodes.length)
+        : ('Серверы VPN (' + allNodes.length + ')');
+    }
+
     const autoRow = document.createElement('div');
     autoRow.className = 'srv-item' + ((!d.VpnSelectedServer || d.VpnSelectedServer === 'auto') ? ' active' : '');
     autoRow.innerHTML = '<div><div class="srv-name">Авто-выбор лучшего узла</div><div class="srv-proto">Минимальная задержка</div></div><span class="srv-ping fast">AUTO</span>';
     autoRow.onclick = () => { send('selectServer', { tag: 'auto' }); $('vpnServerModal').classList.remove('open'); };
     list.appendChild(autoRow);
-    (d.nodes || []).filter(n => !q || (n.tag || '').toLowerCase().includes(q)).forEach(n => {
+
+    // Sort: live nodes with lowest ping first, then untested (0), then timed out (-1)
+    const filtered = allNodes.filter(n => !q || (n.tag || '').toLowerCase().includes(q));
+    filtered.sort((a, b) => {
+      const ra = a.ping > 0 ? 0 : (a.ping === 0 ? 1 : 2);
+      const rb = b.ping > 0 ? 0 : (b.ping === 0 ? 1 : 2);
+      if (ra !== rb) return ra - rb;
+      if (ra === 0) return a.ping - b.ping;
+      return 0;
+    });
+
+    filtered.forEach(n => {
       const row = document.createElement('div');
       row.className = 'srv-item' + (d.VpnSelectedServer === n.tag ? ' active' : '');
       const cls = n.ping > 0 && n.ping < 120 ? 'fast' : (n.ping >= 120 ? 'mid' : '');
-      row.innerHTML = '<div><div class="srv-name"></div><div class="srv-proto"></div></div><span class="srv-ping ' + cls + '">' + (n.ping > 0 ? (n.ping + ' мс') : '—') + '</span>';
+      const pTxt = n.ping > 0 ? (n.ping + ' мс') : (n.ping < 0 ? 'таймаут' : '—');
+      row.innerHTML = '<div><div class="srv-name"></div><div class="srv-proto"></div></div><span class="srv-ping ' + cls + '"></span>';
       row.querySelector('.srv-name').textContent = n.tag;
       row.querySelector('.srv-proto').textContent = n.proto || '';
+      const sp = row.querySelector('.srv-ping');
+      sp.textContent = pTxt;
+      if (n.ping < 0) sp.style.opacity = '0.45';
       row.onclick = () => { send('selectServer', { tag: n.tag }); $('vpnServerModal').classList.remove('open'); };
       list.appendChild(row);
     });
@@ -193,6 +217,9 @@
       $('btnVpnToggle').disabled = !!d.connecting;
       $('btnVpnToggle').textContent = d.connected ? 'Отключить' : (d.connecting ? 'Подключение...' : 'Подключить');
       $('btnVpnPing').disabled = !!d.testingPing;
+      $('btnVpnPing').textContent = d.testingPing ? 'Пинг...' : 'Пинг';
+      $('btnVpnModalPing').disabled = !!d.testingPing;
+      $('btnVpnModalPing').textContent = d.testingPing ? 'Пинг...' : 'Пинг всех';
       $('btnVpnServers').textContent = 'Узлы (' + ((d.nodes && d.nodes.length) || 0) + ')';
       $('lblVpnSrv').textContent = (!d.VpnSelectedServer || d.VpnSelectedServer === 'auto') ? 'Авто — лучший пинг' : d.VpnSelectedServer;
       $('lblVpnPing').textContent = d.ping > 0 ? (d.ping + ' мс') : '—';

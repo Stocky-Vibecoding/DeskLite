@@ -320,7 +320,7 @@ namespace DeskLite
             });
         }
 
-        public void RetestPingAsync(int timeoutMs = 2500)
+        public void RetestPingAsync(int timeoutMs = 3000)
         {
             if (_isTestingPing) return;
             _isTestingPing = true;
@@ -332,8 +332,15 @@ namespace DeskLite
                 {
                     if (_isConnected)
                     {
-                        string url = CLASH_API + "/group/auto/delay?url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=" + timeoutMs;
-                        string resp = HttpRequest("GET", url, null, timeoutMs + 2500);
+                        // Ping the full 'proxy' Selector group (all nodes, not just the 48-node 'auto' subset)
+                        string url = CLASH_API + "/group/proxy/delay?url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=" + timeoutMs;
+                        string resp = HttpRequest("GET", url, null, timeoutMs + 9000);
+                        if (string.IsNullOrEmpty(resp))
+                        {
+                            string fallbackUrl = CLASH_API + "/group/auto/delay?url=https%3A%2F%2Fwww.gstatic.com%2Fgenerate_204&timeout=" + timeoutMs;
+                            resp = HttpRequest("GET", fallbackUrl, null, timeoutMs + 5000);
+                        }
+
                         if (!string.IsNullOrEmpty(resp))
                         {
                             var map = _json.Deserialize<Dictionary<string, object>>(resp);
@@ -341,6 +348,10 @@ namespace DeskLite
                             {
                                 lock (_lock)
                                 {
+                                    // Mark all nodes as timed out first, then apply fresh live latencies
+                                    foreach (var n in _nodes)
+                                        _delays[n.Tag] = -1;
+
                                     foreach (var kv in map)
                                     {
                                         int ms;
@@ -350,7 +361,7 @@ namespace DeskLite
                                 }
                             }
                         }
-                        Thread.Sleep(200);
+                        Thread.Sleep(150);
                         PollClashApiOnce();
                     }
                     else
@@ -363,8 +374,10 @@ namespace DeskLite
                         if (snap.Count > 0)
                         {
                             int remaining = snap.Count;
+                            int completed = 0;
+                            int tcpTimeout = Math.Min(1500, timeoutMs);
                             using (var done = new ManualResetEvent(false))
-                            using (var sem = new SemaphoreSlim(16))
+                            using (var sem = new SemaphoreSlim(48))
                             {
                                 foreach (var node in snap)
                                 {
@@ -374,14 +387,10 @@ namespace DeskLite
                                         sem.Wait();
                                         try
                                         {
-                                            int port = 443;
-                                            if (n.RawOutbound != null && n.RawOutbound.ContainsKey("server_port"))
-                                            {
-                                                int p;
-                                                if (int.TryParse(Convert.ToString(n.RawOutbound["server_port"]), out p) && p > 0 && p <= 65535)
-                                                    port = p;
-                                            }
-                                            int rtt = MeasureTcpPingMs(n.Server, port, timeoutMs);
+                                            int port = n.Port > 0 ? n.Port : GetInt(n.RawOutbound, "server_port", 443);
+                                            bool udpOnly = string.Equals(n.Protocol, "hysteria2", StringComparison.OrdinalIgnoreCase) ||
+                                                           string.Equals(n.Protocol, "tuic", StringComparison.OrdinalIgnoreCase);
+                                            int rtt = MeasureNodePingMs(n.Server, port, tcpTimeout, udpOnly);
                                             lock (_lock) { _delays[n.Tag] = rtt; }
                                         }
                                         catch
@@ -391,12 +400,14 @@ namespace DeskLite
                                         finally
                                         {
                                             sem.Release();
+                                            int c = Interlocked.Increment(ref completed);
+                                            if ((c % 40) == 0) Notify();
                                             if (Interlocked.Decrement(ref remaining) == 0)
                                                 done.Set();
                                         }
                                     });
                                 }
-                                done.WaitOne(timeoutMs + 8000);
+                                done.WaitOne(25000);
                             }
                         }
                     }
@@ -456,25 +467,29 @@ namespace DeskLite
             });
         }
 
-        private static int MeasureTcpPingMs(string host, int port, int timeoutMs)
+        private static int MeasureNodePingMs(string host, int port, int timeoutMs, bool udpOnly)
         {
             if (string.IsNullOrWhiteSpace(host)) return -1;
-            try
+            if (!udpOnly)
             {
-                var sw = Stopwatch.StartNew();
-                using (var client = new System.Net.Sockets.TcpClient())
+                try
                 {
-                    var ar = client.BeginConnect(host, port, null, null);
-                    if (ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                    var sw = Stopwatch.StartNew();
+                    using (var client = new System.Net.Sockets.TcpClient())
                     {
-                        client.EndConnect(ar);
-                        sw.Stop();
-                        return Math.Max(1, (int)sw.ElapsedMilliseconds);
+                        var ar = client.BeginConnect(host, port, null, null);
+                        if (ar.AsyncWaitHandle.WaitOne(timeoutMs))
+                        {
+                            client.EndConnect(ar);
+                            sw.Stop();
+                            return Math.Max(1, (int)sw.ElapsedMilliseconds);
+                        }
                     }
                 }
+                catch { }
+                return -1;
             }
-            catch { }
-            // Fallback ICMP ping for UDP-only protocols (Hysteria2)
+            // ICMP ping for UDP-only protocols (Hysteria2 / TUIC)
             try
             {
                 using (var ping = new System.Net.NetworkInformation.Ping())
@@ -486,6 +501,12 @@ namespace DeskLite
             }
             catch { }
             return -1;
+        }
+
+        private static int MeasureTcpPingMs(string host, int port, int timeoutMs)
+        {
+            int r = MeasureNodePingMs(host, port, timeoutMs, false);
+            return r > 0 ? r : MeasureNodePingMs(host, port, timeoutMs, true);
         }
 
         private void ConnectInternal()

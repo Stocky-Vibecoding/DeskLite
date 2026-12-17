@@ -385,7 +385,16 @@ namespace DeskLite.Modules.Torrent
                 string proxyUrl = "";
                 if (ProxyMode != 2)
                 {
-                    if (_proxy.EnsureStarted() && !string.IsNullOrEmpty(_proxy.ProxyUrl))
+                    if (IsPortOpen(10808))
+                    {
+                        // DeskLite Smart VPN is already active — reuse its local mixed proxy with 0ms startup & 0 extra RAM
+                        proxyUrl = string.Concat("http://", "127.0.0.1:", "10808");
+                        _proxy.Stop();
+                        _routeBadge = ProxyMode == 1
+                            ? "Весь трафик через Smart VPN"
+                            : "Трекеры через Smart VPN • пиры напрямую";
+                    }
+                    else if (_proxy.EnsureStarted() && !string.IsNullOrEmpty(_proxy.ProxyUrl))
                     {
                         proxyUrl = _proxy.ProxyUrl;
                         string nodeShort = ShortenNodeTag(_proxy.ActiveNodeTag);
@@ -419,6 +428,7 @@ namespace DeskLite.Modules.Torrent
 
                 string secret = Guid.NewGuid().ToString("N");
                 string args = BuildAriaArgs(rpcPort, secret, proxyUrl);
+                var errBuf = new StringBuilder();
 
                 try
                 {
@@ -429,6 +439,7 @@ namespace DeskLite.Modules.Torrent
                         WorkingDirectory = WorkDir,
                         UseShellExecute = false,
                         CreateNoWindow = true,
+                        RedirectStandardError = true,
                         WindowStyle = ProcessWindowStyle.Hidden
                     };
                     _ariaProc = Process.Start(psi);
@@ -437,6 +448,12 @@ namespace DeskLite.Modules.Torrent
                         _lastError = "Не удалось запустить aria2c.exe";
                         return false;
                     }
+                    _ariaProc.ErrorDataReceived += (s, ev) =>
+                    {
+                        if (!string.IsNullOrEmpty(ev.Data) && errBuf.Length < 400)
+                            errBuf.Append(ev.Data).Append(' ');
+                    };
+                    _ariaProc.BeginErrorReadLine();
                 }
                 catch (Exception ex)
                 {
@@ -449,7 +466,8 @@ namespace DeskLite.Modules.Torrent
                 {
                     if (_ariaProc.HasExited)
                     {
-                        _lastError = "aria2c завершился сразу (код " + _ariaProc.ExitCode + ")";
+                        string detail = errBuf.ToString().Trim();
+                        _lastError = "aria2c завершился сразу (код " + _ariaProc.ExitCode + ")" + (string.IsNullOrEmpty(detail) ? "" : (": " + detail));
                         StopAriaLocked(false);
                         return false;
                     }
@@ -492,7 +510,6 @@ namespace DeskLite.Modules.Torrent
             sb.Append("--dht-file-path=\"").Append(DhtPath).Append("\" ");
             sb.Append("--enable-dht=true ");
             sb.Append("--dht-entry-point=dht.transmissionbt.com:6881 ");
-            sb.Append("--dht-entry-point2=router.bittorrent.com:6881 ");
             sb.Append("--enable-peer-exchange=true ");
             sb.Append("--bt-enable-lpd=true ");
             sb.Append("--listen-port=51413-64999 ");
@@ -817,7 +834,12 @@ namespace DeskLite.Modules.Torrent
             {
                 try
                 {
-                    if (!EnsureEngineRunning()) return;
+                    if (!EnsureEngineRunning())
+                    {
+                        if (ToastRequested != null) ToastRequested("Ошибка запуска торрента: " + (_lastError ?? "aria2c не запущен"));
+                        Notify();
+                        return;
+                    }
                     if (!File.Exists(torrentPath)) return;
 
                     var meta = BencodeInspector.InspectTorrentFile(torrentPath);
@@ -837,7 +859,10 @@ namespace DeskLite.Modules.Torrent
                     if (allowExtraTrackers)
                         opts["bt-tracker"] = GetTrackersCsv();
 
-                    RpcCall("aria2.addTorrent", new object[] { b64, new string[0], opts }, 4000);
+                    object gid = RpcCall("aria2.addTorrent", new object[] { b64, new string[0], opts }, 10000);
+                    if (gid == null || string.IsNullOrEmpty(Convert.ToString(gid)))
+                        throw new Exception("aria2c не принял .torrent файл");
+
                     _lastActivityUtc = DateTime.UtcNow;
                     if (ToastRequested != null) ToastRequested("Добавлено: " + (meta != null ? meta.Name : Path.GetFileName(torrentPath)));
                     PollOnce();
@@ -845,6 +870,7 @@ namespace DeskLite.Modules.Torrent
                 catch (Exception ex)
                 {
                     _lastError = ex.Message;
+                    if (ToastRequested != null) ToastRequested("Ошибка добавления: " + ex.Message);
                     Notify();
                 }
             });
@@ -856,7 +882,12 @@ namespace DeskLite.Modules.Torrent
             {
                 try
                 {
-                    if (!EnsureEngineRunning()) return;
+                    if (!EnsureEngineRunning())
+                    {
+                        if (ToastRequested != null) ToastRequested("Ошибка запуска торрента: " + (_lastError ?? "aria2c не запущен"));
+                        Notify();
+                        return;
+                    }
                     string enriched = EnrichMagnetWithTrackers(magnetUri);
                     var opts = new Dictionary<string, object>
                     {
@@ -869,7 +900,10 @@ namespace DeskLite.Modules.Torrent
                     if (AutoTrackers)
                         opts["bt-tracker"] = GetTrackersCsv();
 
-                    RpcCall("aria2.addUri", new object[] { new[] { enriched }, opts }, 4000);
+                    object gid = RpcCall("aria2.addUri", new object[] { new[] { enriched }, opts }, 10000);
+                    if (gid == null || string.IsNullOrEmpty(Convert.ToString(gid)))
+                        throw new Exception("aria2c не принял magnet-ссылку");
+
                     _lastActivityUtc = DateTime.UtcNow;
                     if (ToastRequested != null) ToastRequested("Magnet добавлен в загрузку");
                     PollOnce();
@@ -877,6 +911,7 @@ namespace DeskLite.Modules.Torrent
                 catch (Exception ex)
                 {
                     _lastError = ex.Message;
+                    if (ToastRequested != null) ToastRequested("Ошибка добавления: " + ex.Message);
                     Notify();
                 }
             });

@@ -171,6 +171,7 @@ namespace DeskLite.Modules.Vpn
                         _vpn.SelectServerAsync(Convert.ToString(data["tag"]));
                     break;
                 case "ping":
+                    _host.PushToast("Замер пинга серверов...");
                     _vpn.RetestPingAsync();
                     break;
                 case "pingOne":
