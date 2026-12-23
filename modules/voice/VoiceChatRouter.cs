@@ -616,8 +616,8 @@ namespace DeskLite
         }
 
         // Ensures Windows stays registered as an active A2DP Sink listener (StartAsync),
-        // so connecting FROM the phone (Galaxy Z Fold6) never fails with a Bluetooth error!
-        private void EnsureBtListenerStarted(string preferredId, out BtDeviceItem picked)
+        // so connecting FROM the phone never fails with a Bluetooth error!
+        private void EnsureBtListenerStarted(string preferredId, out BtDeviceItem picked, bool forceRecreate = false)
         {
             picked = null;
             var devs = ListPairedBluetoothPhones();
@@ -630,8 +630,8 @@ namespace DeskLite
 
             lock (_btLock)
             {
-                // Reuse existing listener if already created for the same phone!
-                if (_btConn != null && string.Equals(_btActiveId, picked.Id, StringComparison.OrdinalIgnoreCase))
+                // Reuse existing listener if already created for the same phone (unless forced after adapter reset/manual click)
+                if (!forceRecreate && _btConn != null && string.Equals(_btActiveId, picked.Id, StringComparison.OrdinalIgnoreCase))
                     return;
 
                 CloseBtInternal();
@@ -653,6 +653,26 @@ namespace DeskLite
             }
         }
 
+        public void RefreshBtListenerIfDisconnected()
+        {
+            if (!_s.VoiceRouterEnabled || _btConnected || _btConnecting) return;
+            ThreadPool.QueueUserWorkItem(_ =>
+            {
+                try
+                {
+                    if (_stopRequested || _btConnected || _btConnecting) return;
+                    BtDeviceItem pick;
+                    EnsureBtListenerStarted(_s.VoiceBtDeviceId, out pick, true);
+                    if (pick != null && !_btConnected)
+                    {
+                        _btStatusText = "Готов к приёму " + pick.Name + " (подключи с телефона или «Подкл.»)";
+                        NotifyState();
+                    }
+                }
+                catch { }
+            });
+        }
+
         private void ConnectBluetoothSync(string preferredId, bool userInitiated)
         {
             lock (_btLock)
@@ -666,7 +686,8 @@ namespace DeskLite
             try
             {
                 BtDeviceItem pick;
-                EnsureBtListenerStarted(preferredId, out pick);
+                // On explicit user connect, recreate stale WinRT handle (e.g. after USB BT adapter reset)
+                EnsureBtListenerStarted(preferredId, out pick, userInitiated);
                 if (pick == null)
                 {
                     lock (_btLock)
@@ -686,10 +707,16 @@ namespace DeskLite
                     lock (_btLock)
                     {
                         _btConnecting = false;
+                        _btConnected = false;
                         _btStatusText = "Не удалось запустить A2DP-приёмник";
                     }
                     NotifyState();
                     return;
+                }
+
+                if (userInitiated && connRef.State != AudioPlaybackConnectionState.Opened)
+                {
+                    try { WaitOp(connRef.OpenAsync(), 4500); } catch { }
                 }
 
                 if (connRef.State == AudioPlaybackConnectionState.Opened)
@@ -700,7 +727,7 @@ namespace DeskLite
                 }
                 else
                 {
-                    // Do NOT block on OpenAsync when incoming call/HFP or A2DP state transitions happen;
+                    // Do NOT block on OpenAsync during background auto-reconnect / HFP<->A2DP transitions;
                     // keep StartAsync listener alive and update status immediately
                     _btConnected = (connRef.State == AudioPlaybackConnectionState.Opened);
                     if (!_btConnected)
@@ -1973,9 +2000,19 @@ namespace DeskLite
             _stopRequested = true;
             ReleaseAllKeysSafety();
             UnhookAll();
-            lock (_btLock) { CloseBtInternal(); }
-            try { if (_audioThread != null) _audioThread.Join(700); } catch { }
-            try { if (_btThread != null) _btThread.Join(500); } catch { }
+            bool gotBtLock = false;
+            try
+            {
+                gotBtLock = Monitor.TryEnter(_btLock, 400);
+                if (gotBtLock) CloseBtInternal();
+            }
+            catch { }
+            finally
+            {
+                if (gotBtLock) Monitor.Exit(_btLock);
+            }
+            try { if (_audioThread != null) _audioThread.Join(500); } catch { }
+            try { if (_btThread != null) _btThread.Join(400); } catch { }
         }
     }
 }

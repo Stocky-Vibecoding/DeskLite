@@ -252,7 +252,12 @@ namespace DeskLite.Modules.Voice
         public void OnSystemEvent(string ev)
         {
             if (ev == "suspend" || ev == "shutdown") _voice.ReleaseAllKeysSafety();
-            else if (ev == "settingsChanged" || ev == "resume" || ev == "unlock") ReinstallVoiceHooksSafe();
+            else if (ev == "settingsChanged") ReinstallVoiceHooksSafe();
+            else if (ev == "resume" || ev == "unlock")
+            {
+                ReinstallVoiceHooksSafe();
+                _voice.RefreshBtListenerIfDisconnected();
+            }
         }
 
         public bool HandleCliArgs(string[] args) { return false; }

@@ -185,13 +185,17 @@ namespace DeskLite
             _webReady = false;
             try { if (_web != null) { _web.Dispose(); _web = null; } } catch { }
             try { Close(); Dispose(); } catch { }
-            try
+            // Never call GC.WaitForPendingFinalizers() synchronously on the STA UI thread:
+            // COM/WebView2/WinRT finalizers marshaling back to STA can deadlock the app.
+            System.Threading.ThreadPool.QueueUserWorkItem(_ =>
             {
-                GC.Collect(2, GCCollectionMode.Forced, false);
-                GC.WaitForPendingFinalizers();
-                NativeMethods.SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
-            }
-            catch { }
+                try
+                {
+                    GC.Collect(2, GCCollectionMode.Optimized, false);
+                    NativeMethods.SetProcessWorkingSetSize(Process.GetCurrentProcess().Handle, (IntPtr)(-1), (IntPtr)(-1));
+                }
+                catch { }
+            });
         }
 
         private async void InitWebViewAsync()

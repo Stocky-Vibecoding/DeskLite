@@ -1516,9 +1516,9 @@ namespace DeskLite
             if (wt != null) { try { wt.Dispose(); } catch { } }
             try
             {
-                if (_hookReady.WaitOne(500) && _hookCtrl != null && !_hookCtrl.IsDisposed && _hookCtrl.IsHandleCreated)
+                if (_hookReady.WaitOne(300) && _hookCtrl != null && !_hookCtrl.IsDisposed && _hookCtrl.IsHandleCreated)
                 {
-                    _hookCtrl.Invoke(new Action(() =>
+                    _hookCtrl.BeginInvoke(new Action(() =>
                     {
                         UnhookKeyboardOnHookThread();
                         Application.ExitThread();
@@ -1526,14 +1526,14 @@ namespace DeskLite
                 }
             }
             catch { }
-            try { if (_hookThread != null && _hookThread.IsAlive) _hookThread.Join(800); } catch { }
+            try { if (_hookThread != null && _hookThread.IsAlive) _hookThread.Join(600); } catch { }
 
-            SendToSta(() =>
+            PostToSta(() =>
             {
                 ShutdownNativeOnSta();
                 Application.ExitThread();
             });
-            try { if (_staThread != null && _staThread.IsAlive) _staThread.Join(1200); } catch { }
+            try { if (_staThread != null && _staThread.IsAlive) _staThread.Join(1000); } catch { }
             // NEVER call FreeLibrary on Lossless.dll!
             // Lossless.dll keeps background worker/DXGI threads that crash with 0xC0000005 (Lossless.dll_unloaded)
             // if the DLL image is unmapped before process termination.

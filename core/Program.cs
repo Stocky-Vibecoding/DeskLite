@@ -6,6 +6,7 @@ using System.Drawing.Drawing2D;
 using System.IO;
 using System.Reflection;
 using System.Runtime.InteropServices;
+using System.Security.AccessControl;
 using System.Security.Principal;
 using System.Text;
 using System.Threading;
@@ -30,7 +31,9 @@ namespace DeskLite
         private readonly string[] _initialArgs;
         private EventWaitHandle _wakeEvent;
         private volatile bool _exiting;
+        private volatile bool _pendingWake;
         private int _shutdownDispatched;
+        private int _exitStarted;
         private bool _trayRebuildPending;
 
         public DeskLiteHost(bool openSettingsOnStart, string initialTab, string[] initialArgs)
@@ -70,6 +73,9 @@ namespace DeskLite
             _modules.RegisterSharedData("core.uiForm", () => (_webSettingsForm != null && !_webSettingsForm.IsDisposed) ? (object)_webSettingsForm : null);
             _modules.RegisterSharedData("core.activeTab", () => (_webSettingsForm != null && !_webSettingsForm.IsDisposed) ? (object)_webSettingsForm.ActiveTab : "");
 
+            // Start wake listener BEFORE loading modules so a second launch never misses the wake event during boot
+            StartWakeListener();
+
             _modules.LoadInstalledModules();
 
             _tray = new NotifyIcon
@@ -84,7 +90,6 @@ namespace DeskLite
                 if (e.Button == MouseButtons.Left) OpenSettings();
             };
 
-            StartWakeListener();
             ThreadPool.QueueUserWorkItem(_ => EnsureStartMenuShortcut());
 
             _tickTimer = new System.Windows.Forms.Timer { Interval = 1000 };
@@ -128,8 +133,15 @@ namespace DeskLite
             BeginInvoke(new Action(() =>
             {
                 bool handled = _modules.DispatchCliArgs(_initialArgs);
-                if (!handled && _openSettingsOnStart)
+                if (!handled && _pendingWake)
+                {
+                    _pendingWake = false;
+                    ProcessIpcWakeCommand();
+                }
+                else if (!handled && _openSettingsOnStart)
+                {
                     OpenSettings(_initialTab);
+                }
             }));
 
             // Trim idle working set once initial module boot finishes
@@ -654,19 +666,29 @@ namespace DeskLite
 
         private void ExitCleanly()
         {
+            if (Interlocked.Exchange(ref _exitStarted, 1) != 0) return;
             _exiting = true;
-            try { if (_wakeEvent != null) { _wakeEvent.Set(); _wakeEvent.Dispose(); } } catch { }
-            _tickTimer.Stop();
-            _fastTimer.Stop();
-            SystemEvents.DisplaySettingsChanged -= OnDisplayChanged;
-            SystemEvents.SessionEnding -= OnSessionEnding;
-            SystemEvents.PowerModeChanged -= OnPowerModeChanged;
-            SystemEvents.SessionSwitch -= OnSessionSwitch;
-            _tray.Visible = false;
-            _tray.Dispose();
+
+            // Hard exit watchdog: guarantee DeskLite NEVER lingers as a zombie holding the single-instance mutex
+            var exitWatchdog = new Thread(() =>
+            {
+                Thread.Sleep(4500);
+                try { Environment.Exit(0); } catch { }
+                try { Process.GetCurrentProcess().Kill(); } catch { }
+            }) { IsBackground = true, Name = "DeskLite-ExitWatchdog" };
+            exitWatchdog.Start();
+
+            try { if (_wakeEvent != null) { _wakeEvent.Set(); _wakeEvent.Dispose(); _wakeEvent = null; } } catch { }
+            try { _tickTimer.Stop(); } catch { }
+            try { _fastTimer.Stop(); } catch { }
+            try { SystemEvents.DisplaySettingsChanged -= OnDisplayChanged; } catch { }
+            try { SystemEvents.SessionEnding -= OnSessionEnding; } catch { }
+            try { SystemEvents.PowerModeChanged -= OnPowerModeChanged; } catch { }
+            try { SystemEvents.SessionSwitch -= OnSessionSwitch; } catch { }
+            try { _tray.Visible = false; _tray.Dispose(); } catch { }
             if (_webSettingsForm != null) { try { _webSettingsForm.ForceCloseAndDispose(); } catch { } _webSettingsForm = null; }
-            _modules.Dispose();
-            _stats.Dispose();
+            try { _modules.Dispose(); } catch { }
+            try { _stats.Dispose(); } catch { }
             Application.Exit();
         }
 
@@ -674,7 +696,8 @@ namespace DeskLite
         {
             try
             {
-                _wakeEvent = new EventWaitHandle(false, EventResetMode.AutoReset, "Global\\StockyDeskLiteWake");
+                _wakeEvent = Program.CreateWorldWakeEvent();
+                if (_wakeEvent == null) return;
                 var t = new Thread(() =>
                 {
                     while (!_exiting)
@@ -686,6 +709,8 @@ namespace DeskLite
                                 if (_exiting) break;
                                 if (IsHandleCreated)
                                     BeginInvoke(new Action(ProcessIpcWakeCommand));
+                                else
+                                    _pendingWake = true;
                             }
                         }
                         catch { break; }
@@ -781,6 +806,127 @@ namespace DeskLite
 
     internal static class Program
     {
+        private const string MUTEX_NAME = "Global\\StockyDeskLiteSingleInstance";
+        private const string WAKE_EVENT_NAME = "Global\\StockyDeskLiteWake";
+
+        internal static EventWaitHandle CreateWorldWakeEvent()
+        {
+            try
+            {
+                var sec = new EventWaitHandleSecurity();
+                sec.AddAccessRule(new EventWaitHandleAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+                    EventWaitHandleRights.FullControl,
+                    AccessControlType.Allow));
+                bool created;
+                var ev = new EventWaitHandle(false, EventResetMode.AutoReset, WAKE_EVENT_NAME, out created, sec);
+                if (!created) { try { ev.Reset(); } catch { } }
+                return ev;
+            }
+            catch
+            {
+                try { return new EventWaitHandle(false, EventResetMode.AutoReset, WAKE_EVENT_NAME); }
+                catch { return null; }
+            }
+        }
+
+        private static Mutex TryAcquireSingleInstanceMutex(out bool createdNew, out bool accessDenied)
+        {
+            createdNew = false;
+            accessDenied = false;
+            try
+            {
+                var sec = new MutexSecurity();
+                sec.AddAccessRule(new MutexAccessRule(
+                    new SecurityIdentifier(WellKnownSidType.WorldSid, null),
+                    MutexRights.FullControl,
+                    AccessControlType.Allow));
+                return new Mutex(true, MUTEX_NAME, out createdNew, sec);
+            }
+            catch (UnauthorizedAccessException)
+            {
+                accessDenied = true;
+                return null;
+            }
+            catch
+            {
+                try { return new Mutex(true, MUTEX_NAME, out createdNew); }
+                catch (UnauthorizedAccessException)
+                {
+                    accessDenied = true;
+                    return null;
+                }
+                catch { return null; }
+            }
+        }
+
+        private static bool TrySignalRunningInstance(string ipcPath, string payload, out bool wakeEventMissing)
+        {
+            wakeEventMissing = false;
+            try
+            {
+                File.WriteAllText(ipcPath, payload, Encoding.UTF8);
+            }
+            catch { }
+
+            for (int attempt = 0; attempt < 2; attempt++)
+            {
+                try
+                {
+                    using (var ev = EventWaitHandle.OpenExisting(WAKE_EVENT_NAME, EventWaitHandleRights.Modify | EventWaitHandleRights.Synchronize))
+                    {
+                        ev.Set();
+                    }
+                    // Wait up to 2.5s for the live UI thread to consume & delete ipc_cmd.txt
+                    for (int i = 0; i < 25; i++)
+                    {
+                        Thread.Sleep(100);
+                        if (!File.Exists(ipcPath)) return true;
+                    }
+                    return false;
+                }
+                catch (WaitHandleCannotBeOpenedException)
+                {
+                    wakeEventMissing = true;
+                    if (attempt == 0) Thread.Sleep(1000);
+                }
+                catch (UnauthorizedAccessException)
+                {
+                    // Elevated old instance without WorldSid ACL; cannot signal or kill from non-admin
+                    return true;
+                }
+                catch
+                {
+                    return false;
+                }
+            }
+            return false;
+        }
+
+        private static bool KillHungDeskLiteInstances()
+        {
+            bool killedAny = false;
+            int myPid = Process.GetCurrentProcess().Id;
+            try
+            {
+                var procs = Process.GetProcessesByName("DeskLite");
+                foreach (var p in procs)
+                {
+                    try
+                    {
+                        if (p.Id == myPid || p.HasExited) continue;
+                        p.Kill();
+                        try { p.WaitForExit(1500); } catch { }
+                        killedAny = true;
+                    }
+                    catch { }
+                    finally { try { p.Dispose(); } catch { } }
+                }
+            }
+            catch { }
+            return killedAny;
+        }
+
         [STAThread]
         private static void Main(string[] args)
         {
@@ -820,35 +966,48 @@ namespace DeskLite
             }
 
             bool createdNew = false;
+            bool accessDenied = false;
             Mutex mutex = null;
             int maxTries = waitPid > 0 ? 25 : 1;
             for (int attempt = 0; attempt < maxTries; attempt++)
             {
-                mutex = new Mutex(true, "Global\\StockyDeskLiteSingleInstance", out createdNew);
+                mutex = TryAcquireSingleInstanceMutex(out createdNew, out accessDenied);
                 if (createdNew) break;
-                mutex.Dispose();
-                mutex = null;
+                if (mutex != null) { mutex.Dispose(); mutex = null; }
+                if (accessDenied) break;
                 if (attempt + 1 < maxTries) Thread.Sleep(200);
+            }
+
+            if (!createdNew)
+            {
+                string ipcPath = Path.Combine(AppSettings.DataDir, "ipc_cmd.txt");
+                string payload = (args != null && args.Length > 0 && !openSettings)
+                    ? ("ARGS|" + string.Join("\n", args))
+                    : ("TAB|" + initialTab);
+
+                bool wakeMissing;
+                if (TrySignalRunningInstance(ipcPath, payload, out wakeMissing))
+                    return;
+
+                // Running instance is unresponsive or a zombie holding the mutex without a wake event: recover automatically
+                if (KillHungDeskLiteInstances())
+                {
+                    try { if (File.Exists(ipcPath)) File.Delete(ipcPath); } catch { }
+                    Thread.Sleep(300);
+                    for (int attempt = 0; attempt < 10; attempt++)
+                    {
+                        mutex = TryAcquireSingleInstanceMutex(out createdNew, out accessDenied);
+                        if (createdNew) break;
+                        if (mutex != null) { mutex.Dispose(); mutex = null; }
+                        Thread.Sleep(200);
+                    }
+                }
+
+                if (!createdNew) return;
             }
 
             using (mutex)
             {
-                if (!createdNew)
-                {
-                    try
-                    {
-                        string ipcPath = Path.Combine(AppSettings.DataDir, "ipc_cmd.txt");
-                        if (args != null && args.Length > 0 && !openSettings)
-                            File.WriteAllText(ipcPath, "ARGS|" + string.Join("\n", args), Encoding.UTF8);
-                        else
-                            File.WriteAllText(ipcPath, "TAB|" + initialTab, Encoding.UTF8);
-
-                        using (var ev = EventWaitHandle.OpenExisting("Global\\StockyDeskLiteWake"))
-                            ev.Set();
-                    }
-                    catch { }
-                    return;
-                }
                 Application.EnableVisualStyles();
                 Application.SetCompatibleTextRenderingDefault(false);
                 Application.Run(new DeskLiteHost(openSettings, initialTab, args));
