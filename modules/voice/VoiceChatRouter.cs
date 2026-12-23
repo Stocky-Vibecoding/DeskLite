@@ -258,7 +258,19 @@ namespace DeskLite
         private static extern bool QueryServiceStatusEx(IntPtr hService, int infoLevel, IntPtr lpBuffer, uint cbBufSize, out uint pcbBytesNeeded);
 
         [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool ControlService(IntPtr hService, uint dwControl, out SERVICE_STATUS lpServiceStatus);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
+        private static extern bool StartService(IntPtr hService, uint dwNumServiceArgs, IntPtr lpServiceArgVectors);
+
+        [DllImport("advapi32.dll", SetLastError = true)]
         private static extern bool CloseServiceHandle(IntPtr hSCObject);
+
+        [StructLayout(LayoutKind.Sequential)]
+        private struct SERVICE_STATUS
+        {
+            public uint dwServiceType, dwCurrentState, dwControlsAccepted, dwWin32ExitCode, dwServiceSpecificExitCode, dwCheckPoint, dwWaitHint;
+        }
 
         [StructLayout(LayoutKind.Sequential)]
         private struct SERVICE_STATUS_PROCESS
@@ -346,6 +358,9 @@ namespace DeskLite
         private AudioPlaybackConnection _btConn;
         private string _btActiveId;
         private DateTime _lastBtAutoTry = DateTime.MinValue;
+        private DateTime _lastBtDropUtc = DateTime.MinValue;
+        private DateTime _lastBtSvcHealUtc = DateTime.MinValue;
+        private int _btAutoFailCount;
         private int _btStateGen;
 
         private IntPtr _kbdHook = IntPtr.Zero;
@@ -686,8 +701,9 @@ namespace DeskLite
             try
             {
                 BtDeviceItem pick;
-                // On explicit user connect, recreate stale WinRT handle (e.g. after USB BT adapter reset)
-                EnsureBtListenerStarted(preferredId, out pick, userInitiated);
+                bool recreate = userInitiated || (_btAutoFailCount >= 2);
+                // On explicit user connect or repeated background failures, recreate stale WinRT handle
+                EnsureBtListenerStarted(preferredId, out pick, recreate);
                 if (pick == null)
                 {
                     lock (_btLock)
@@ -714,22 +730,58 @@ namespace DeskLite
                     return;
                 }
 
-                if (userInitiated && connRef.State != AudioPlaybackConnectionState.Opened)
+                bool openTimedOut = false;
+                if (connRef.State != AudioPlaybackConnectionState.Opened)
                 {
-                    try { WaitOp(connRef.OpenAsync(), 4500); } catch { }
+                    bool allowAutoOpen = !userInitiated && _s.VoiceBtAutoConnect &&
+                                         (_lastBtDropUtc == DateTime.MinValue || (DateTime.UtcNow - _lastBtDropUtc).TotalSeconds >= 20.0);
+                    if (userInitiated || allowAutoOpen)
+                    {
+                        int timeout = userInitiated ? 4500 : 3200;
+                        AudioPlaybackConnectionOpenResult openRes = null;
+                        try { openRes = WaitOp(connRef.OpenAsync(), timeout); } catch { }
+                        if (openRes == null && connRef.State != AudioPlaybackConnectionState.Opened)
+                            openTimedOut = true;
+                    }
                 }
 
-                if (connRef.State == AudioPlaybackConnectionState.Opened)
+                // Self-heal hung Windows Bluetooth A2DP services (bthavctpsvc / BTAGService) if OpenAsync timed out
+                if (openTimedOut && connRef.State != AudioPlaybackConnectionState.Opened)
                 {
+                    _btAutoFailCount++;
+                    bool canHeal = (DateTime.UtcNow - _lastBtSvcHealUtc).TotalSeconds >= 45.0;
+                    if (canHeal && (userInitiated || _btAutoFailCount >= 3))
+                    {
+                        _lastBtSvcHealUtc = DateTime.UtcNow;
+                        _btAutoFailCount = 0;
+                        if (userInitiated)
+                        {
+                            _btStatusText = "Перезапуск служб Bluetooth A2DP...";
+                            NotifyState();
+                        }
+                        if (RestartBluetoothAudioServices())
+                        {
+                            Thread.Sleep(700);
+                            EnsureBtListenerStarted(preferredId, out pick, true);
+                            lock (_btLock) { connRef = _btConn; }
+                            if (connRef != null && connRef.State != AudioPlaybackConnectionState.Opened)
+                            {
+                                try { WaitOp(connRef.OpenAsync(), 5000); } catch { }
+                            }
+                        }
+                    }
+                }
+
+                if (connRef != null && connRef.State == AudioPlaybackConnectionState.Opened)
+                {
+                    _btAutoFailCount = 0;
                     _btConnected = true;
                     _btStatusText = "Подключён: " + pick.Name + " (звук в наушниках)";
                     _lastAppliedHeadphoneVol = -1;
                 }
                 else
                 {
-                    // Do NOT block on OpenAsync during background auto-reconnect / HFP<->A2DP transitions;
-                    // keep StartAsync listener alive and update status immediately
-                    _btConnected = (connRef.State == AudioPlaybackConnectionState.Opened);
+                    _btConnected = (connRef != null && connRef.State == AudioPlaybackConnectionState.Opened);
                     if (!_btConnected)
                         _btStatusText = "Готов к приёму " + pick.Name + " (подключи с телефона или «Подкл.»)";
                 }
@@ -782,6 +834,7 @@ namespace DeskLite
                     else if (wasOpen)
                     {
                         // Call/HFP or A2DP drop happened: restart audio session cleanly without blocking UI/hooks
+                        _lastBtDropUtc = DateTime.UtcNow;
                         _btStatusText = "Ожидание подключения " + _btDeviceName + " (можно подключать с телефона)";
                         _restartAudio = true;
                     }
@@ -1967,13 +2020,82 @@ namespace DeskLite
             return 0;
         }
 
+        private static bool RestartBluetoothAudioServices()
+        {
+            // Pure Win32 SCM restart (zero powershell/sc.exe spawning) to unfreeze stuck Windows A2DP Sink services
+            bool anyRestarted = false;
+            string[] names = new[] { "bthavctpsvc", "BTAGService" };
+            IntPtr scm = IntPtr.Zero;
+            try
+            {
+                scm = OpenSCManager(null, null, 0x0001); // SC_MANAGER_CONNECT
+                if (scm == IntPtr.Zero) return false;
+
+                foreach (string name in names)
+                {
+                    IntPtr svc = IntPtr.Zero;
+                    try
+                    {
+                        // SERVICE_QUERY_STATUS (0x04) | SERVICE_START (0x10) | SERVICE_STOP (0x20)
+                        svc = OpenService(scm, name, 0x0034);
+                        if (svc == IntPtr.Zero) continue;
+
+                        SERVICE_STATUS st;
+                        ControlService(svc, 1, out st); // SERVICE_CONTROL_STOP
+                        for (int i = 0; i < 15; i++)
+                        {
+                            Thread.Sleep(100);
+                            if (IsServiceInState(svc, 1)) break; // SERVICE_STOPPED
+                        }
+
+                        if (StartService(svc, 0, IntPtr.Zero))
+                        {
+                            for (int i = 0; i < 15; i++)
+                            {
+                                Thread.Sleep(100);
+                                if (IsServiceInState(svc, 4)) { anyRestarted = true; break; } // SERVICE_RUNNING
+                            }
+                        }
+                    }
+                    catch { }
+                    finally { if (svc != IntPtr.Zero) CloseServiceHandle(svc); }
+                }
+            }
+            catch { }
+            finally { if (scm != IntPtr.Zero) CloseServiceHandle(scm); }
+            return anyRestarted;
+        }
+
+        private static bool IsServiceInState(IntPtr svc, uint desiredState)
+        {
+            IntPtr buf = IntPtr.Zero;
+            try
+            {
+                uint size = (uint)Marshal.SizeOf(typeof(SERVICE_STATUS_PROCESS));
+                buf = Marshal.AllocHGlobal((int)size);
+                uint needed;
+                if (QueryServiceStatusEx(svc, 0, buf, size, out needed))
+                {
+                    var st = (SERVICE_STATUS_PROCESS)Marshal.PtrToStructure(buf, typeof(SERVICE_STATUS_PROCESS));
+                    return st.dwCurrentState == desiredState;
+                }
+            }
+            catch { }
+            finally { if (buf != IntPtr.Zero) Marshal.FreeHGlobal(buf); }
+            return false;
+        }
+
         private static T WaitOp<T>(IAsyncOperation<T> op, int timeoutMs)
         {
             if (op == null) return default(T);
             using (var ev = new ManualResetEvent(false))
             {
                 op.Completed = (info, st) => { try { ev.Set(); } catch { } };
-                if (op.Status == AsyncStatus.Started) ev.WaitOne(timeoutMs);
+                if (op.Status == AsyncStatus.Started && !ev.WaitOne(timeoutMs))
+                {
+                    try { op.Cancel(); } catch { }
+                    return default(T);
+                }
                 return op.Status == AsyncStatus.Completed ? op.GetResults() : default(T);
             }
         }
@@ -1984,7 +2106,11 @@ namespace DeskLite
             using (var ev = new ManualResetEvent(false))
             {
                 op.Completed = (info, st) => { try { ev.Set(); } catch { } };
-                if (op.Status == AsyncStatus.Started) ev.WaitOne(timeoutMs);
+                if (op.Status == AsyncStatus.Started && !ev.WaitOne(timeoutMs))
+                {
+                    try { op.Cancel(); } catch { }
+                    return;
+                }
                 if (op.Status == AsyncStatus.Completed) op.GetResults();
             }
         }

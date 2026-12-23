@@ -1,0 +1,13 @@
+{
+  "id": "twitch",
+  "name": "Twitch",
+  "version": "1.0.0",
+  "minCoreVersion": "2.2.0",
+  "tabOrder": 38,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Веб-клиент Twitch внутри DeskLite с автосбором баллов канала, быстрым скрытием чата, выбором маршрута (1080p60) и отдельным окном поверх игр",
+  "iconSvg": "<path d=\"M21 2H3v16h5v4l4-4h5l4-4V2zm-10 9V7m5 4V7\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

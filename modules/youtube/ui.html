@@ -1,0 +1,216 @@
+<div class="web-shell" id="youtubeShell">
+  <div class="web-viewport" id="youtubeViewport">
+    <div style="font-size:16px;font-weight:650;color:var(--text-1)" id="ytPlaceholderTitle">YouTube</div>
+    <div style="font-size:12.5px;color:var(--text-2);max-width:460px" id="ytPlaceholderDesc">YouTube внутри DeskLite с авто-обходом DPI / Zapret / VPN, фоновым воспроизведением, блокировкой рекламы и отдельным окном поверх игр.</div>
+    <div style="display:flex;gap:8px;margin-top:6px">
+      <button class="btn btn-primary btn-lg" id="btnYtStart">Открыть YouTube</button>
+      <button class="btn btn-lg" id="btnYtDockBack" style="display:none">Вернуть в DeskLite</button>
+    </div>
+  </div>
+
+  <div class="web-settings-wrap" id="youtubeSettingsPane" style="display:none">
+    <div class="page-head">
+      <div>
+        <div class="page-title">Настройки YouTube</div>
+        <div class="page-sub" id="ytSub">youtube.com • отдельный профиль WebView2</div>
+      </div>
+      <button class="btn btn-primary" id="btnYtSettingsDone">Вернуться к видео</button>
+    </div>
+    <div class="card">
+      <div class="card-body">
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Хоткей отдельного окна (Pop-Out)</div>
+            <div class="row-desc">Выносит YouTube в отдельное окно (или прячет обратно) без остановки воспроизведения</div>
+          </div>
+          <div class="row-ctrl">
+            <button class="hk-rec" id="hkYtPopout" data-hk-key="popHotkey">Ctrl+Alt+Y</button>
+            <button class="btn" data-hk-clear="popHotkey">×</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Маршрут подключения</div>
+            <div class="row-desc">«Авто» подхватывает активный Smart VPN или Zapret, а без них использует встроенный обход DPI</div>
+          </div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbYtProxy" style="min-width:235px">
+              <option value="0">Авто (VPN / Zapret / обход DPI)</option>
+              <option value="1">Свой прокси (HTTP/SOCKS5)</option>
+              <option value="2">Прямое соединение</option>
+            </select>
+          </div>
+        </div>
+        <div class="row" id="rowYtCustomProxy" style="display:none">
+          <div class="row-info">
+            <div class="row-label">Адрес прокси</div>
+            <div class="row-desc">Например <code>127.0.0.1:10808</code> или <code>socks5://127.0.0.1:1080</code></div>
+          </div>
+          <div class="row-ctrl" style="gap:6px">
+            <input type="text" class="input" id="txtYtProxy" style="width:230px" placeholder="127.0.0.1:10808">
+            <button class="btn btn-primary" id="btnYtSaveProxy">Сохранить</button>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Встроенный блокировщик рекламы</div>
+            <div class="row-desc">Скрывает рекламные баннеры и автоматически пропускает видеорекламу</div>
+          </div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swYtAdBlock"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Масштаб интерфейса</div>
+            <div class="row-desc">По умолчанию 90% для удобного просмотра в окне DeskLite</div>
+          </div>
+          <div class="row-ctrl">
+            <select class="select" id="cmbYtZoom" style="min-width:120px">
+              <option value="75">75%</option>
+              <option value="80">80%</option>
+              <option value="90">90% (реком.)</option>
+              <option value="100">100%</option>
+              <option value="110">110%</option>
+            </select>
+          </div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Тёмная тема в стиле DeskLite</div>
+            <div class="row-desc">Подстраивает фон и полосу прокрутки под выбранную тему DeskLite</div>
+          </div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swYtTheme"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info">
+            <div class="row-label">Оставлять в фоне при сворачивании DeskLite</div>
+            <div class="row-desc">Позволяет слушать музыку и подкасты с YouTube при закрытом окне DeskLite</div>
+          </div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swYtKeepAlive"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Отдельное окно поверх всех окон (Always on Top)</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swYtTopMost"><span class="switch-track"></span></label></div>
+        </div>
+        <div class="row">
+          <div class="row-info"><div class="row-label">Автозапуск YouTube в фоне при старте DeskLite</div></div>
+          <div class="row-ctrl"><label class="switch"><input type="checkbox" id="swYtAutoStart"><span class="switch-track"></span></label></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+  const M = window.DeskLiteMod;
+  const $ = id => document.getElementById(id);
+  const send = (subCmd, data) => M.send('youtube', subCmd, data);
+  let settingsOpen = false;
+  let lastState = null;
+
+  M.wireHotkeys('youtube');
+
+  function mountTitlebar() {
+    if (!(M.getCurrentTab && M.getCurrentTab() === 'mod-youtube')) return;
+    const d = lastState || {};
+    const popTxt = d.poppedOut ? 'Вернуть' : ('Окно (' + (d.popHotkey || 'Ctrl+Alt+Y') + ')');
+    M.setTitlebarActions(
+      '<button class="tb-act-btn" id="tbYtBack" title="Назад">←</button>' +
+      '<button class="tb-act-btn" id="tbYtHome" title="Главная">⌂</button>' +
+      '<button class="tb-act-btn" id="tbYtReload" title="Обновить">↻</button>' +
+      '<button class="tb-act-btn primary" id="tbYtPopout">' + popTxt + '</button>' +
+      '<button class="tb-act-btn' + (settingsOpen ? ' active' : '') + '" id="tbYtSettings">⚙ Настройки</button>' +
+      '<button class="tb-act-btn danger" id="tbYtUnload" title="Выгрузить из памяти (0 МБ)">0 МБ</button>',
+      slot => {
+        slot.querySelector('#tbYtBack').onclick = () => send('back');
+        slot.querySelector('#tbYtHome').onclick = () => send('home');
+        slot.querySelector('#tbYtReload').onclick = () => send('reload');
+        slot.querySelector('#tbYtPopout').onclick = () => { if (lastState && lastState.poppedOut) send('dock'); else send('popout'); };
+        slot.querySelector('#tbYtSettings').onclick = () => setSettingsMode(!settingsOpen);
+        slot.querySelector('#tbYtUnload').onclick = () => send('unload');
+      }
+    );
+  }
+
+  function sendBounds() {
+    const active = M.getCurrentTab && M.getCurrentTab() === 'mod-youtube';
+    const vp = $('youtubeViewport');
+    if (!vp) return;
+    const r = vp.getBoundingClientRect();
+    send('bounds', {
+      x: r.left, y: r.top, w: r.width, h: r.height,
+      vw: window.innerWidth, vh: window.innerHeight,
+      active: !!active
+    });
+  }
+
+  function setSettingsMode(open) {
+    settingsOpen = !!open;
+    $('youtubeViewport').style.display = settingsOpen ? 'none' : 'flex';
+    $('youtubeSettingsPane').style.display = settingsOpen ? 'block' : 'none';
+    send('settingsMode', { open: settingsOpen });
+    mountTitlebar();
+    if (!settingsOpen) setTimeout(sendBounds, 40);
+  }
+
+  $('btnYtStart').onclick = () => { setSettingsMode(false); send('start'); setTimeout(sendBounds, 80); };
+  $('btnYtDockBack').onclick = () => send('dock');
+  $('btnYtSettingsDone').onclick = () => setSettingsMode(false);
+
+  $('cmbYtZoom').onchange = e => send('set', { key: 'zoomPct', value: parseInt(e.target.value, 10) });
+  $('swYtTheme').onchange = e => send('set', { key: 'themeSync', value: e.target.checked });
+  $('swYtAdBlock').onchange = e => send('set', { key: 'adBlock', value: e.target.checked });
+  $('swYtKeepAlive').onchange = e => send('set', { key: 'keepAliveInTray', value: e.target.checked });
+  $('swYtTopMost').onchange = e => send('set', { key: 'alwaysOnTop', value: e.target.checked });
+  $('swYtAutoStart').onchange = e => send('set', { key: 'autoStartBg', value: e.target.checked });
+  $('cmbYtProxy').onchange = e => {
+    const v = parseInt(e.target.value, 10);
+    $('rowYtCustomProxy').style.display = v === 1 ? 'flex' : 'none';
+    send('set', { key: 'proxyMode', value: v });
+  };
+  $('btnYtSaveProxy').onclick = () => send('set', { key: 'customProxy', value: $('txtYtProxy').value.trim() });
+
+  window.addEventListener('resize', () => { if (M.getCurrentTab && M.getCurrentTab() === 'mod-youtube') sendBounds(); });
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(() => { if (M.getCurrentTab && M.getCurrentTab() === 'mod-youtube') sendBounds(); }).observe($('youtubeViewport'));
+  }
+
+  M.register('youtube', {
+    onTabChange(isActive) {
+      if (isActive) {
+        mountTitlebar();
+        setTimeout(sendBounds, 30);
+        setTimeout(sendBounds, 160);
+      } else {
+        sendBounds();
+      }
+    },
+    onState(d) {
+      if (!d) return;
+      lastState = d;
+      const routeTag = d.vpnConnected ? '  •  VPN TUN' : (d.zapretActive ? '  •  Zapret DPI' : '');
+      $('ytSub').textContent = 'youtube.com  •  Хоткей окна: ' + (d.popHotkey || 'Выкл') + routeTag;
+      $('btnYtStart').style.display = (!d.running && !d.poppedOut) ? 'inline-flex' : 'none';
+      $('btnYtDockBack').style.display = d.poppedOut ? 'inline-flex' : 'none';
+      if (d.poppedOut) {
+        $('ytPlaceholderTitle').textContent = 'YouTube открыт в отдельном окне';
+        $('ytPlaceholderDesc').textContent = 'Нажмите «Вернуть в DeskLite» или хоткей ' + (d.popHotkey || '') + ', чтобы вернуть видео внутрь вкладки.';
+      } else {
+        $('ytPlaceholderTitle').textContent = d.starting ? 'Загрузка YouTube...' : 'YouTube';
+        $('ytPlaceholderDesc').textContent = d.status || '';
+      }
+      if (!M.isRecording($('hkYtPopout'))) $('hkYtPopout').textContent = d.popHotkey || 'Ctrl+Alt+Y';
+      $('cmbYtZoom').value = String(d.zoomPct || 90);
+      $('swYtTheme').checked = d.themeSync !== false;
+      $('swYtAdBlock').checked = d.adBlock !== false;
+      $('swYtKeepAlive').checked = d.keepAliveInTray !== false;
+      $('swYtTopMost').checked = !!d.alwaysOnTop;
+      $('swYtAutoStart').checked = !!d.autoStartBg;
+      $('cmbYtProxy').value = String(d.proxyMode !== undefined ? d.proxyMode : 0);
+      $('rowYtCustomProxy').style.display = (d.proxyMode === 1) ? 'flex' : 'none';
+      if (document.activeElement !== $('txtYtProxy')) $('txtYtProxy').value = d.customProxy || '';
+      mountTitlebar();
+    }
+  });
+})();
+</script>

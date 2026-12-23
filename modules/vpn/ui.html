@@ -63,15 +63,13 @@
     </div>
     <div class="row">
       <div class="row-info">
-        <div class="row-label">Стратегия обхода (пресет)</div>
-        <div class="row-desc">Если голос Discord или YouTube не пробивается у вашего провайдера — переключите на ALT 1 или ALT 2</div>
+        <div class="row-label">Режим обхода (пресет)</div>
+        <div class="row-desc">«Всё» пробивает YouTube, Discord (чат + голос), Twitch и сайты; «Только Discord» не трогает остальные сайты</div>
       </div>
       <div class="row-ctrl">
-        <select class="select" id="cmbZapPreset" style="min-width:210px">
-          <option value="0">Универсальный (Multisplit + UDP)</option>
-          <option value="1">ALT 1 (Multidisorder + badseq/md5)</option>
-          <option value="2">ALT 2 (Fakedsplit + autoTTL)</option>
-          <option value="3">Только Discord (чат + голос UDP)</option>
+        <select class="select" id="cmbZapPreset" style="min-width:255px">
+          <option value="0">Всё (YouTube + Discord + сайты)</option>
+          <option value="1">Только Discord (чат + голос UDP)</option>
         </select>
       </div>
     </div>
@@ -231,8 +229,8 @@
       $('swVpnGames').checked = !!d.VpnBypassGames;
 
       // Zapret DPI card
-      $('lblZapPill').textContent = d.zapretBusy ? 'РАБОТА...' : (d.zapretRunning ? 'АКТИВЕН' : 'ВЫКЛ');
-      $('lblZapPill').style.color = d.zapretRunning ? 'var(--accent)' : 'var(--text-2)';
+      $('lblZapPill').textContent = d.zapretBusy ? 'РАБОТА...' : (d.zapretRunning ? 'АКТИВЕН' : (d.zapretPausedByVpn ? 'ПАУЗА (VPN)' : 'ВЫКЛ'));
+      $('lblZapPill').style.color = d.zapretRunning ? 'var(--accent)' : (d.zapretPausedByVpn ? '#fbbf24' : 'var(--text-2)');
       $('lblZapStatus').textContent = d.zapretStatus || '';
       $('btnZapToggle').disabled = !!d.zapretBusy;
       $('btnZapToggle').textContent = d.zapretRunning ? 'Выключить' : (d.zapretInstalled ? 'Включить' : 'Установить и включить');

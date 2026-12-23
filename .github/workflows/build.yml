@@ -75,7 +75,7 @@ jobs:
             $modCs = Get-ChildItem $dir.FullName -Filter "*.cs" | ForEach-Object { $_.FullName }
             $extra = @()
             if ($mid -in @("style","voice")) { $extra += $winrtRefs }
-            if ($mid -in @("fluxer","discord")) { $extra += $wvRefs }
+            if ($mid -in @("fluxer","discord","youtube","twitch")) { $extra += $wvRefs }
             $mArgs = @(
               "/nologo", "/target:library", "/platform:x64", "/optimize+",
               "/out:$st\module.dll",

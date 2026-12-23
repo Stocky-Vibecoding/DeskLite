@@ -2167,6 +2167,8 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
   const STORE_THEMES = {
     discord:      { g1: '#232856', g2: '#13162b', glow: '#5865f2', cat: 'ОБЩЕНИЕ' },
     fluxer:       { g1: '#1a2d4c', g2: '#101829', glow: '#38bdf8', cat: 'ОБЩЕНИЕ' },
+    youtube:      { g1: '#42141a', g2: '#180d10', glow: '#ff3b3b', cat: 'МЕДИА' },
+    twitch:       { g1: '#2f1954', g2: '#140f24', glow: '#9146ff', cat: 'МЕДИА' },
     vpn:          { g1: '#0f3632', g2: '#0d1b22', glow: '#34d399', cat: 'СЕТЬ И DPI' },
     torrent:      { g1: '#10352a', g2: '#0d181b', glow: '#2dd4bf', cat: 'ЗАГРУЗКИ' },
     'wifi-guard': { g1: '#123146', g2: '#0d1824', glow: '#22d3ee', cat: 'СЕТЬ' },
@@ -2442,8 +2444,8 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after {
     return {
       groups: [
         { id: 'games', name: 'Игры и Android', items: ['lsfg', 'android14'], collapsed: false },
-        { id: 'comms', name: 'Общение и звук', items: ['fluxer', 'discord', 'voice'], collapsed: false },
-        { id: 'system', name: 'Система и железо', items: ['vpn', 'style', 'aio-screen', 'mcp-hub'], collapsed: false }
+        { id: 'comms', name: 'Общение и медиа', items: ['fluxer', 'discord', 'youtube', 'twitch', 'voice'], collapsed: false },
+        { id: 'system', name: 'Система и железо', items: ['vpn', 'torrent', 'style', 'aio-screen', 'mcp-hub'], collapsed: false }
       ]
     };
   }

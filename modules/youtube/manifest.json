@@ -1,0 +1,13 @@
+{
+  "id": "youtube",
+  "name": "YouTube",
+  "version": "1.0.0",
+  "minCoreVersion": "2.2.0",
+  "tabOrder": 37,
+  "hasTab": true,
+  "enabled": true,
+  "description": "Веб-клиент YouTube внутри DeskLite со встроенным обходом DPI (без VPN), автопропуском рекламы, перекраской под тему, фоновым звуком и отдельным окном поверх игр",
+  "iconSvg": "<rect x=\"2\" y=\"5\" width=\"20\" height=\"14\" rx=\"4\"/><polygon points=\"10 9 15.5 12 10 15 10 9\"/>",
+  "entryDll": "module.dll",
+  "uiHtml": "ui.html"
+}

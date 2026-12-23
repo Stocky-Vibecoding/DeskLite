@@ -25,7 +25,7 @@ namespace DeskLite
         private volatile bool _shuttingDown;
         private volatile bool _isRunning;
         private volatile bool _isBusy;
-        private volatile int _preset; // 0=Universal, 1=ALT1 (multidisorder), 2=ALT2 (fakedsplit+autottl), 3=Discord-only
+        private volatile int _preset; // 0=All (YouTube + Discord + sites), 1=Discord only
         private volatile string _statusText = "Выключен (драйвер не загружен)";
         private volatile string _lastError = "";
 
@@ -34,7 +34,7 @@ namespace DeskLite
         public bool IsRunning { get { return _isRunning; } }
         public bool IsBusy { get { return _isBusy; } }
         public bool IsInstalled { get { return CheckInstalled(); } }
-        public int Preset { get { return _preset; } set { _preset = Math.Max(0, Math.Min(3, value)); } }
+        public int Preset { get { return _preset; } set { _preset = (value == 1) ? 1 : 0; } }
         public string StatusText { get { return _statusText; } }
         public string LastError { get { return _lastError; } }
 
@@ -54,6 +54,7 @@ namespace DeskLite
         private static string WinDivertSys { get { return Path.Combine(ZapretDir, "WinDivert64.sys"); } }
         private static string QuicBin { get { return Path.Combine(ZapretDir, "quic_initial_www_google_com.bin"); } }
         private static string HostlistGeneral { get { return Path.Combine(ZapretDir, "list-general.txt"); } }
+        private static string HostlistYoutube { get { return Path.Combine(ZapretDir, "list-youtube.txt"); } }
         private static string HostlistDiscord { get { return Path.Combine(ZapretDir, "list-discord.txt"); } }
 
         public ZapretManager()
@@ -207,6 +208,14 @@ namespace DeskLite
             Notify();
         }
 
+        public void PauseForVpn()
+        {
+            _isRunning = false;
+            StopProcessOnly(true);
+            _statusText = "На паузе (активен Smart VPN — включится сам при отключении VPN)";
+            Notify();
+        }
+
         public void StopForShutdown()
         {
             _shuttingDown = true;
@@ -337,22 +346,36 @@ namespace DeskLite
                 "images-ext-1.discordapp.net\n" +
                 "images-ext-2.discordapp.net\n";
 
-            string generalDomains =
-                discordDomains +
+            string youtubeDomains =
                 "youtube.com\n" +
                 "youtu.be\n" +
                 "googlevideo.com\n" +
                 "ytimg.com\n" +
                 "ggpht.com\n" +
-                "yt3.ggpht.com\n" +
                 "youtube-nocookie.com\n" +
                 "youtubei.googleapis.com\n" +
+                "youtube.googleapis.com\n" +
+                "jnn-pa.googleapis.com\n" +
+                "wide-youtube.l.google.com\n" +
+                "nhacmp3youtube.com\n" +
                 "googleusercontent.com\n" +
+                "play.google.com\n" +
+                "gvt1.com\n" +
+                "gvt2.com\n";
+
+            string generalDomains =
+                discordDomains +
+                youtubeDomains +
+                "twitch.tv\n" +
+                "ttvnw.net\n" +
+                "jtvnw.net\n" +
+                "ext-twitch.tv\n" +
                 "cloudflare-ech.com\n" +
                 "workers.dev\n" +
                 "pages.dev\n";
 
             File.WriteAllText(HostlistDiscord, discordDomains, new UTF8Encoding(false));
+            File.WriteAllText(HostlistYoutube, youtubeDomains, new UTF8Encoding(false));
             File.WriteAllText(HostlistGeneral, generalDomains, new UTF8Encoding(false));
         }
 
@@ -360,10 +383,11 @@ namespace DeskLite
         {
             string qbin = "\"" + QuicBin + "\"";
             string hlGen = "\"" + HostlistGeneral + "\"";
+            string hlYt = "\"" + HostlistYoutube + "\"";
             string hlDsc = "\"" + HostlistDiscord + "\"";
 
-            // Preset 3: Discord ONLY (chat + media + WebRTC UDP voice) — zero touch on YouTube or other apps
-            if (preset == 3)
+            // Preset 1: Discord ONLY (chat + media + WebRTC UDP voice) — zero touch on YouTube or other sites
+            if (preset == 1)
             {
                 return
                     "--wf-tcp=443,2053,2083,2087,2096,8443 --wf-udp=443,19294-19344,50000-50100 " +
@@ -372,43 +396,18 @@ namespace DeskLite
                     "--filter-tcp=443,2053,2083,2087,2096,8443 --hostlist=" + hlDsc + " --dpi-desync=fake,multidisorder --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=6 --dpi-desync-fooling=badseq,md5sig --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com";
             }
 
-            // Preset 1: ALT 1 — multidisorder + badseq,md5sig (best for Rostelecom / MTS / Megafon)
-            if (preset == 1)
-            {
-                return
-                    "--wf-tcp=80,443,2053,2083,2087,2096,8443 --wf-udp=443,19294-19344,50000-50100 " +
-                    "--filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --dpi-desync=fake --dpi-desync-repeats=6 --new " +
-                    "--filter-udp=443 --hostlist=" + hlGen + " --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=" + qbin + " --new " +
-                    "--filter-tcp=80,443,2053,2083,2087,2096,8443 --hostlist=" + hlGen + " --dpi-desync=fake,multidisorder --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=8 --dpi-desync-fooling=badseq,md5sig --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com";
-            }
-
-            // Preset 2: ALT 2 — fakedsplit + autottl=2 (best when badseq/md5sig is filtered by ISP)
-            if (preset == 2)
-            {
-                return
-                    "--wf-tcp=80,443,2053,2083,2087,2096,8443 --wf-udp=443,19294-19344,50000-50100 " +
-                    "--filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --dpi-desync=fake --dpi-desync-repeats=6 --new " +
-                    "--filter-udp=443 --hostlist=" + hlGen + " --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=" + qbin + " --new " +
-                    "--filter-tcp=80,443,2053,2083,2087,2096,8443 --hostlist=" + hlGen + " --dpi-desync=fake,fakedsplit --dpi-desync-split-pos=midsld --dpi-desync-autottl=2 --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com";
-            }
-
-            // Preset 0 (default): Universal multisplit + fake TLS/UDP
+            // Preset 0 (default): Unified All-in-One (YouTube/GGC + Discord TCP/UDP + Twitch + blocked sites)
             return
                 "--wf-tcp=80,443,2053,2083,2087,2096,8443 --wf-udp=443,19294-19344,50000-50100 " +
                 "--filter-udp=19294-19344,50000-50100 --filter-l7=discord,stun --dpi-desync=fake --dpi-desync-repeats=6 --new " +
-                "--filter-udp=443 --hostlist=" + hlGen + " --dpi-desync=fake --dpi-desync-repeats=6 --dpi-desync-fake-quic=" + qbin + " --new " +
-                "--filter-tcp=80,443,2053,2083,2087,2096,8443 --hostlist=" + hlGen + " --dpi-desync=fake,multisplit --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=6 --dpi-desync-fooling=badseq --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com";
+                "--filter-udp=443 --hostlist=" + hlGen + " --dpi-desync=fake --dpi-desync-repeats=8 --dpi-desync-fake-quic=" + qbin + " --new " +
+                "--filter-tcp=80,443 --hostlist=" + hlYt + " --dpi-desync=fake,multisplit --dpi-desync-split-seqovl=681 --dpi-desync-split-pos=1 --dpi-desync-repeats=8 --dpi-desync-fooling=badseq --dpi-desync-fake-tls=0x00000000 --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com --new " +
+                "--filter-tcp=80,443,2053,2083,2087,2096,8443 --hostlist=" + hlGen + " --dpi-desync=fake,multidisorder --dpi-desync-split-pos=1,midsld --dpi-desync-repeats=6 --dpi-desync-fooling=badseq,md5sig --dpi-desync-fake-tls-mod=rnd,dupsid,sni=www.google.com";
         }
 
         public static string GetPresetShortName(int preset)
         {
-            switch (preset)
-            {
-                case 1: return "ALT 1 (Multidisorder)";
-                case 2: return "ALT 2 (Fakedsplit TTL)";
-                case 3: return "Только Discord";
-                default: return "Универсальный";
-            }
+            return preset == 1 ? "Только Discord" : "Всё (YouTube + Discord + сайты)";
         }
 
         private void StopProcessOnly(bool stopDriverService)

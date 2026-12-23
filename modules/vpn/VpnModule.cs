@@ -16,6 +16,8 @@ namespace DeskLite.Modules.Vpn
         private VpnManager _vpn;
         private ZapretManager _zapret;
         private bool _zapretAutoStart;
+        private volatile bool _zapretPausedByVpn;
+        private volatile bool _wasVpnActive;
         private string _subFeedback = "";
 
         public void Initialize(IModuleHost host)
@@ -30,8 +32,18 @@ namespace DeskLite.Modules.Vpn
 
             _vpn.StateChanged += () =>
             {
-                if (_vpn.IsConnected && _zapret != null && _zapret.IsRunning)
-                    _zapret.StopImmediate();
+                bool vpnNow = _vpn.IsConnected || _vpn.IsConnecting;
+                if (vpnNow && _zapret != null && _zapret.IsRunning)
+                {
+                    _zapretPausedByVpn = true;
+                    _zapret.PauseForVpn();
+                }
+                else if (!vpnNow && _wasVpnActive && _zapretPausedByVpn && _zapret != null && !_zapret.IsRunning && !_zapret.IsBusy)
+                {
+                    _zapretPausedByVpn = false;
+                    _zapret.StartAsync(null);
+                }
+                _wasVpnActive = vpnNow;
                 _host.PushModuleState(Id, GetState());
                 _host.RequestTrayRefresh();
             };
@@ -52,8 +64,13 @@ namespace DeskLite.Modules.Vpn
                 return "VPN: ВЫКЛ";
             });
 
-            if (_zapretAutoStart && !_s.VpnAutoConnect && _zapret.IsInstalled)
-                _zapret.StartAsync(null);
+            if (_zapretAutoStart && _zapret.IsInstalled)
+            {
+                if (_s.VpnAutoConnect)
+                    _zapretPausedByVpn = true;
+                else
+                    _zapret.StartAsync(null);
+            }
         }
 
         private void LoadModuleConfig()
@@ -106,6 +123,7 @@ namespace DeskLite.Modules.Vpn
                 { "subFeedback", _subFeedback ?? "" },
                 { "nodes", nodes },
                 { "zapretRunning", _zapret != null && _zapret.IsRunning },
+                { "zapretPausedByVpn", _zapretPausedByVpn && (_vpn.IsConnected || _vpn.IsConnecting) },
                 { "zapretBusy", _zapret != null && _zapret.IsBusy },
                 { "zapretInstalled", _zapret != null && _zapret.IsInstalled },
                 { "zapretPreset", _zapret != null ? _zapret.Preset : 0 },
@@ -151,17 +169,24 @@ namespace DeskLite.Modules.Vpn
                 case "toggle":
                 case "quickToggle":
                     if (!_vpn.IsConnected && !_vpn.IsConnecting && _zapret != null && _zapret.IsRunning)
-                        _zapret.StopImmediate();
+                    {
+                        _zapretPausedByVpn = true;
+                        _zapret.PauseForVpn();
+                    }
                     _vpn.ToggleConnect();
                     break;
                 case "zapretToggle":
                     if (_zapret != null)
+                    {
+                        _zapretPausedByVpn = false;
                         _zapret.ToggleAsync(() => { if (_vpn.IsConnected || _vpn.IsConnecting) _vpn.DisconnectAsync(); });
+                    }
                     break;
                 case "zapretUninstall":
                     if (_zapret != null)
                     {
                         _zapretAutoStart = false;
+                        _zapretPausedByVpn = false;
                         SaveModuleConfig();
                         _zapret.UninstallAsync();
                     }
